@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookSwap — Kitob almashish va xayriya marketpleysi</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind Custom Theme Configuration (Uzum Market Palette) -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            uzum: {
+              purple: '#7000FF',
+              purpleHover: '#5C00D6',
+              purpleLight: '#F0F0FF',
+              purpleTint: '#E5E5FF',
+              yellow: '#FFFF00',
+              surface: '#F2F4F7',
+              dark: '#1F2026',
+              gray: '#595B66',
+              muted: '#8B8E99',
+              border: '#E2E4E9'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FFFFFF;
+      color: #1F2026;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .uzum-card-img {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .uzum-card:hover .uzum-card-img {
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased pb-32 md:pb-14 selection:bg-uzum-purple selection:text-white">
+
+  <!-- ==================== TOP UTILITY BAR (UZUM STYLE) ==================== -->
+  <div class="hidden md:block bg-uzum-surface text-xs text-uzum-dark border-b border-uzum-border/60">
+    <div class="max-w-[1240px] mx-auto px-4 h-8 flex items-center justify-between">
+      <div class="flex items-center gap-5">
+        <!-- Shahar tanlash menyusi -->
+        <div class="relative" id="city-selector-wrapper">
+          <button type="button" onclick="toggleCityDropdown()" class="flex items-center gap-1.5 font-medium hover:text-uzum-purple transition-colors">
+            <svg class="w-3.5 h-3.5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            <span>Shahar: <strong id="selected-city" class="underline decoration-uzum-dark/40 underline-offset-2">Urganch</strong></span>
+          </button>
+          <div id="city-dropdown" class="hidden absolute left-0 top-7 z-50 bg-white rounded-xl shadow-xl border border-uzum-border py-1.5 w-44">
+            <button type="button" onclick="selectCity('Urganch')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Urganch</button>
+            <button type="button" onclick="selectCity('Toshkent')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Toshkent</button>
+            <button type="button" onclick="selectCity('Samarqand')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Samarqand</button>
+            <button type="button" onclick="selectCity('Buxoro')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Buxoro</button>
+            <button type="button" onclick="selectCity('Xiva')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Xiva</button>
+          </div>
+        </div>
+        <button type="button" onclick="switchView('charity')" class="font-medium text-uzum-gray hover:text-uzum-dark transition-colors">
+          Topshirish va xayriya punktlari
+        </button>
+      </div>
+
+      <div class="text-uzum-muted font-medium">
+        O'qib bo'lgan kitoblaringizni bepul almashtiring 📚
+      </div>
+
+      <div class="flex items-center gap-5 font-medium text-uzum-gray">
+        <button type="button" onclick="switchView('charity')" class="text-uzum-purple font-semibold hover:underline">
+          Xayriya aksiyalari
+        </button>
+        <button type="button" onclick="openListModal()" class="hover:text-uzum-dark transition-colors">
+          Kitob joylashtirish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STICKY MAIN HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-uzum-border/70">
+    <div class="max-w-[1240px] mx-auto px-3 sm:px-4">
+      <div class="flex items-center justify-between h-16 sm:h-[72px] gap-2.5 sm:gap-4">
+
+        <!-- Chap qism: Logotip va Katalog tugmasi -->
+        <div class="flex items-center gap-3 sm:gap-4">
+          <button type="button" onclick="switchView('home')" class="flex items-center gap-2 shrink-0 focus:outline-none group">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-uzum-purple flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                <path d="M9.5 9h5l-1.5-1.5"></path>
+                <path d="M14.5 13h-5l1.5 1.5"></path>
+              </svg>
+            </div>
+            <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-uzum-purple">
+              BookSwap
+            </span>
+          </button>
+
+          <!-- Uzum Market uslubidagi Katalog tugmasi -->
+          <button type="button" id="catalog-btn" onclick="toggleCatalogMenu()" class="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-uzum-purpleLight hover:bg-uzum-purpleTint text-uzum-purple font-semibold text-sm transition-colors shrink-0">
+            <svg id="catalog-icon-bars" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"></path>
+            </svg>
+            <svg id="catalog-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+            <span>Katalog</span>
+          </button>
+        </div>
+
+        <!-- O'ng qism: Desktop harakat tugmalari -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openListModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-uzum-surface text-uzum-dark font-medium text-sm transition-colors">
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span>Kitob qo'shish</span>
+          </button>
+
+          <button type="button" onclick="switchView('favorites')" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-uzum-surface text-uzum-dark font-medium text-sm transition-colors relative">
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+            </svg>
+            <span>Saralangan</span>
+            <span id="fav-count-badge" class="px-1.5 py-0.5 rounded-md bg-uzum-purple text-white text-[11px] font-bold">2</span>
+          </button>
+
+          <button type="button" onclick="switchView('swaps')" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-uzum-surface text-uzum-dark font-medium text-sm transition-colors relative">
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+            </svg>
+            <span>Almashishlar</span>
+            <span id="swap-count-badge" class="px-1.5 py-0.5 rounded-md bg-uzum-purple text-white text-[11px] font-bold">2</span>
+          </button>
+        </div>
+
+        <!-- Mobil tezkor qo'shish tugmasi -->
+        <button type="button" onclick="openListModal()" class="lg:hidden px-3.5 py-2 rounded-xl bg-uzum-purple text-white text-xs font-semibold shrink-0 active:scale-95 transition-transform">
+          + Qo'shish
+        </button>
+      </div>
+
+      <!-- Gorizontal kategoriyalar lentasi -->
+      <div id="category-strip" class="flex items-center gap-5 overflow-x-auto no-scrollbar pb-2.5 pt-0.5 text-[13px] font-medium text-uzum-gray">
+        <!-- JS orqali to'ldiriladi -->
+      </div>
+    </div>
+
+    <!-- Katalog ochiladigan menyusi -->
+    <div id="catalog-dropdown" class="hidden border-t border-uzum-border bg-white shadow-2xl">
+      <div class="max-w-[1240px] mx-auto px-4 py-6 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-uzum-muted mb-3">Janrlar bo'yicha</h4>
+          <ul class="space-y-2 text-sm font-medium text-uzum-dark">
+            <li><button type="button" onclick="selectCategoryFromCatalog('Badiiy adabiyot')" class="hover:text-uzum-purple flex items-center gap-2">📖 Badiiy adabiyot</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('Fantastika')" class="hover:text-uzum-purple flex items-center gap-2">🚀 Fantastika va sarguzasht</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('Shaxsiy rivojlanish')" class="hover:text-uzum-purple flex items-center gap-2">💡 Shaxsiy rivojlanish va biznes</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('Tarix va biografiya')" class="hover:text-uzum-purple flex items-center gap-2">🏛️ Tarix va biografiya</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('IT va dasturlash')" class="hover:text-uzum-purple flex items-center gap-2">💻 IT va zamonaviy fanlar</button></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-uzum-muted mb-3">Kitob holati</h4>
+          <ul class="space-y-2 text-sm font-medium text-uzum-dark">
+            <li><button type="button" onclick="filterByCondition('Yangidek')" class="hover:text-uzum-purple">✨ Yangidek (Ideal holatda)</button></li>
+            <li><button type="button" onclick="filterByCondition('Juda yaxshi')" class="hover:text-uzum-purple">👍 Juda yaxshi holatda</button></li>
+            <li><button type="button" onclick="filterByCondition('O\'qilgan')" class="hover:text-uzum-purple">📘 Ehtiyotlab o'qilgan</button></li>
+          </ul>
+        </div>
+        <div class="bg-uzum-purpleLight rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-uzum-yellow text-uzum-dark text-[11px] font-bold">Xayriya loyihasi</span>
+            <h4 class="text-base font-bold text-uzum-dark mt-2">Kitoblarga ikkinchi hayot bering!</h4>
+            <p class="text-xs text-uzum-gray mt-1 leading-relaxed">Maktab kutubxonalari va talabalar uchun kitob xayriya qiling.</p>
+          </div>
+          <button type="button" onclick="switchView('charity'); toggleCatalogMenu();" class="mt-4 w-full py-2 rounded-xl bg-uzum-purple text-white text-xs font-semibold hover:bg-uzum-purpleHover transition-colors">
+            Xayriya bo'limiga o'tish
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ASOSIY KONTENT ==================== -->
+  <main class="flex-1 max-w-[1240px] w-full mx-auto px-3 sm:px-4 pt-4 sm:pt-5">
+
+    <!-- ==================== 1-BO'LIM: BOSH SAHIFA MARKETPLEYS ==================== -->
+    <section id="view-home" class="block space-y-6 sm:space-y-8">
+
+      <!-- Uzum Market Banner Karuseli -->
+      <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm">
+        <div id="hero-slides" class="transition-all duration-500">
+          <!-- Slayd JS orqali chiziladi -->
+        </div>
+
+        <button type="button" onclick="prevSlide()" class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-uzum-dark shadow-md items-center justify-center transition-transform active:scale-95" aria-label="Oldingi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+          </svg>
+        </button>
+        <button type="button" onclick="nextSlide()" class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-uzum-dark shadow-md items-center justify-center transition-transform active:scale-95" aria-label="Keyingi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </button>
+
+        <div id="hero-dots" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+          <!-- Slayd nuqtalari -->
+        </div>
+      </div>
+
+      <!-- Sarlavha, Filtr va To'liq Kenglikdagi Qidiruv Satri -->
+      <div class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <h1 id="section-heading" class="text-xl sm:text-2xl font-bold text-uzum-dark tracking-tight">
+              Almashish uchun kitoblar (10)
+            </h1>
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="condition-select" onchange="applyAllFilters()" class="px-3 py-2 rounded-xl bg-uzum-surface text-xs sm:text-sm font-medium text-uzum-dark focus:outline-none focus:ring-2 focus:ring-uzum-purple/30">
+              <option value="Barchasi">Holati: Barchasi</option>
+              <option value="Yangidek">Yangidek</option>
+              <option value="Juda yaxshi">Juda yaxshi</option>
+              <option value="O'qilgan">O'qilgan</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Katta va to'liq kenglikdagi qidiruv maydoni -->
+        <div class="w-full flex items-center border-2 border-[#D7D9E0] focus-within:border-uzum-purple rounded-2xl overflow-hidden bg-white h-12 sm:h-14 shadow-sm transition-colors">
+          <div class="pl-4 sm:pl-5 text-uzum-purple flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"></path>
+            </svg>
+          </div>
+          <input
+            id="search-input"
+            type="text"
+            oninput="handleSearch()"
+            placeholder="Kitob nomi, muallif, janr yoki shaharni izlash..."
+            class="w-full px-3 sm:px-4 text-sm sm:text-base text-uzum-dark placeholder-uzum-muted focus:outline-none bg-transparent"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            onclick="clearSearchInput()"
+            class="hidden px-3 text-uzum-muted hover:text-uzum-dark text-sm font-bold"
+            aria-label="Qidiruvni tozalash"
+          >
+            ✕
+          </button>
+          <button type="button" onclick="handleSearch()" class="h-full px-5 sm:px-8 bg-uzum-purple hover:bg-uzum-purpleHover text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors shrink-0" aria-label="Qidirish">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"></path>
+            </svg>
+            <span class="hidden sm:inline">Izlash</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Uzum Market uslubidagi kitoblar setkasi -->
+      <div id="books-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Kitob kartochkalari JS orqali yaratiladi -->
+      </div>
+
+      <!-- Qidiruv natijasi topilmaganda -->
+      <div id="empty-state" class="hidden text-center py-16 bg-uzum-surface rounded-3xl">
+        <div class="text-4xl mb-3">📚</div>
+        <h3 class="text-lg font-bold text-uzum-dark">Hech qanday kitob topilmadi</h3>
+        <p class="text-xs sm:text-sm text-uzum-gray mt-1">Qidiruv so'zini o'zgartiring yoki filtrlarni tozalang</p>
+        <button type="button" onclick="resetFilters()" class="mt-4 px-5 py-2.5 rounded-xl bg-uzum-purple text-white text-xs sm:text-sm font-semibold hover:bg-uzum-purpleHover transition-colors">
+          Barcha kitoblarni ko'rish
+        </button>
+      </div>
+
+      <!-- Xayriya aksiyasi banner bloki -->
+      <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#7000FF] via-[#8B2CFF] to-[#5200B8] p-5 sm:p-7 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-xl">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-uzum-yellow text-uzum-dark text-xs font-extrabold">
+            BookSwap Xayriya
+          </span>
+          <h2 class="text-lg sm:text-2xl font-extrabold">
+            Maktab kutubxonalariga kitob ulashing!
+          </h2>
+          <p class="text-xs sm:text-sm text-white/85">
+            Uyingizda o'qib bo'lingan kitoblarni hududiy maktablar va talabalar o'quv zallariga sovg'a qiling.
+          </p>
+        </div>
+        <button type="button" onclick="switchView('charity')" class="px-5 py-3 rounded-xl bg-white text-uzum-purple hover:bg-uzum-purpleLight font-bold text-xs sm:text-sm shrink-0 transition-colors shadow-sm">
+          Xayriya aksiyalarini ko'rish
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2-BO'LIM: SARALANGAN KITOBLAR ==================== -->
+    <section id="view-favorites" class="hidden space-y-5">
+      <div class="flex items-center justify-between border-b border-uzum-border pb-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-uzum-dark">Saralangan kitoblar</h2>
+          <p class="text-xs sm:text-sm text-uzum-gray mt-0.5">Siz yoqtirgan va almashmoqchi bo'lgan kitoblar ro'yxati</p>
+        </div>
+        <button type="button" onclick="switchView('home')" class="text-xs sm:text-sm font-semibold text-uzum-purple hover:underline">
+          ← Bosh sahifaga
+        </button>
+      </div>
+
+      <div id="favorites-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Saralangan kitoblar -->
+      </div>
+
+      <div id="favorites-empty" class="hidden text-center py-16 bg-uzum-surface rounded-3xl">
+        <div class="text-4xl mb-3">💜</div>
+        <h3 class="text-lg font-bold text-uzum-dark">Saralanganlar ro'yxati bo'sh</h3>
+        <p class="text-xs sm:text-sm text-uzum-gray mt-1">Yoqqan kitoblaringizdagi yurakcha belgisini bosing</p>
+        <button type="button" onclick="switchView('home')" class="mt-4 px-5 py-2.5 rounded-xl bg-uzum-purple text-white text-xs sm:text-sm font-semibold">
+          Kitoblarni ko'rish
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3-BO'LIM: XAYRIYA AKSIYALARI ==================== -->
+    <section id="view-charity" class="hidden space-y-6">
+      <div class="rounded-3xl bg-uzum-purpleLight border border-uzum-purpleTint p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <span class="inline-block px-3 py-1 rounded-lg bg-uzum-purple text-white text-xs font-bold">
+            ❤️ BookSwap Xayriya Harakati
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-uzum-dark">
+            Bilim ulashing — kelajakka hissa qo'shing
+          </h2>
+          <p class="text-sm text-uzum-gray leading-relaxed">
+            BookSwap orqali qishloq maktablari, talabalar yotoqxonalari va mahalla kutubxonalari uchun kitob yig'ish aksiyalarida ishtirok eting.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-uzum-border w-full md:w-auto shrink-0">
+          <div class="text-xs font-medium text-uzum-muted">Sizning hissangiz</div>
+          <div id="user-charity-total" class="text-2xl font-extrabold text-uzum-purple mt-0.5">1 ta kitob</div>
+          <div class="text-xs font-semibold text-emerald-600 mt-1">✓ Faol xayriyachi</div>
+        </div>
+      </div>
+
+      <div id="charity-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Xayriya loyihalari kartochkalari -->
+      </div>
+    </section>
+
+    <!-- ==================== 4-BO'LIM: ALMASHISHLAR VA MENING JAVONIM ==================== -->
+    <section id="view-swaps" class="hidden space-y-8">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-uzum-dark">Almashish so'rovlari</h2>
+            <p class="text-xs sm:text-sm text-uzum-gray">Kelgan va yuborilgan kitob almashish takliflari</p>
+          </div>
+          <button type="button" onclick="openListModal()" class="px-4 py-2 rounded-xl bg-uzum-purple text-white text-xs sm:text-sm font-semibold hover:bg-uzum-purpleHover">
+            + Kitob qo'shish
+          </button>
+        </div>
+
+        <div id="swaps-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Almashish so'rovlari -->
+        </div>
+      </div>
+
+      <div class="space-y-4 pt-6 border-t border-uzum-border">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold text-uzum-dark">Mening javonim (Almashishga tayyor)</h3>
+          <p class="text-xs sm:text-sm text-uzum-gray">Boshqa kitobxonlarga taklif qilishingiz mumkin bo'lgan kitoblaringiz</p>
+        </div>
+        <div id="my-shelf-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- Foydalanuvchi kitoblari -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBIL PASTKI NAVIGATSIYA (NETLIFY YORLIG'IDAN YUQORIDA) ==================== -->
+  <nav class="md:hidden fixed bottom-11 inset-x-2.5 z-40 bg-white/95 backdrop-blur-md border border-uzum-border rounded-2xl shadow-[0_6px_24px_rgba(31,32,38,0.10)] px-1 py-1.5 flex items-center justify-around">
+    <button type="button" id="mob-home" onclick="switchView('home')" class="flex-1 flex flex-col items-center justify-center py-1 text-uzum-purple font-semibold text-[10px] gap-1">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+      </svg>
+      <span>Bosh sahifa</span>
+    </button>
+    <button type="button" id="mob-charity" onclick="switchView('charity')" class="flex-1 flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path>
+      </svg>
+      <span>Xayriya</span>
+    </button>
+    <button type="button" id="mob-swaps" onclick="switchView('swaps')" class="flex-1 flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1 relative">
+      <div class="relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+        </svg>
+        <span id="mob-swap-badge" class="absolute -top-1 -right-2.5 px-1.5 rounded-full bg-uzum-purple text-white text-[9px] font-bold">2</span>
+      </div>
+      <span>Almashish</span>
+    </button>
+    <button type="button" id="mob-favorites" onclick="switchView('favorites')" class="flex-1 flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1 relative">
+      <div class="relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+        </svg>
+        <span id="mob-fav-badge" class="absolute -top-1 -right-2.5 px-1.5 rounded-full bg-uzum-purple text-white text-[9px] font-bold">2</span>
+      </div>
+      <span>Saralangan</span>
+    </button>
+  </nav>
+
+  <!-- ==================== DESKTOP FOOTER ==================== -->
+  <footer class="hidden md:block bg-white border-t border-uzum-border mt-16">
+    <div class="max-w-[1240px] mx-auto px-4 py-10 grid grid-cols-4 gap-8 text-sm">
+      <div>
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-7 h-7 rounded-full bg-uzum-purple text-white flex items-center justify-center text-xs font-bold">B</div>
+          <span class="text-lg font-extrabold text-uzum-purple">BookSwap</span>
+        </div>
+        <p class="text-xs text-uzum-gray leading-relaxed">
+          O'zbekistondagi kitobxonlar uchun zamonaviy kitob almashish va xayriya platformasi.
+        </p>
+      </div>
+      <div>
+        <h4 class="font-bold text-uzum-dark mb-3">Platforma haqida</h4>
+        <ul class="space-y-2 text-xs text-uzum-gray">
+          <li><button type="button" onclick="switchView('home')" class="hover:text-uzum-purple">Kitoblar katalogi</button></li>
+          <li><button type="button" onclick="switchView('charity')" class="hover:text-uzum-purple">Xayriya loyihalari</button></li>
+          <li><button type="button" onclick="switchView('swaps')" class="hover:text-uzum-purple">Almashish qoidalari</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-uzum-dark mb-3">Foydalanuvchilarga</h4>
+        <ul class="space-y-2 text-xs text-uzum-gray">
+          <li><button type="button" onclick="openListModal()" class="hover:text-uzum-purple">Kitob joylashtirish</button></li>
+          <li><button type="button" onclick="switchView('favorites')" class="hover:text-uzum-purple">Saralangan kitoblar</button></li>
+          <li><button type="button" onclick="switchView('charity')" class="hover:text-uzum-purple">Topshirish punktlari</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-uzum-dark mb-3">BookSwap hamjamiyati</h4>
+        <p class="text-xs text-uzum-gray mb-3">Har bir kitobga ikkinchi hayot bering!</p>
+        <span class="inline-block px-3 py-1.5 rounded-xl bg-uzum-purpleLight text-uzum-purple text-xs font-bold">
+          100% Bepul almashish
+        </span>
+      </div>
+    </div>
+    <div class="border-t border-uzum-border pb-12">
+      <div class="max-w-[1240px] mx-auto px-4 py-4 flex items-center justify-between text-xs text-uzum-muted">
+        <span>«2026© BookSwap. Barcha huquqlar himoyalangan»</span>
+        <span>O'zbekiston bo'ylab kitob almashish tarmog'i</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL 1: KITOB TAFSILOTLARI ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold transition-colors">
+        ✕
+      </button>
+      <div id="detail-modal-body">
+        <!-- JS orqali to'ldiriladi -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ALMASHISH TAKLIF QILISH ==================== -->
+  <div id="swap-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+      <button type="button" onclick="closeSwapModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold">
+        ✕
+      </button>
+
+      <span class="px-2.5 py-0.5 rounded-md bg-uzum-purpleLight text-uzum-purple text-xs font-bold">BookSwap Taklif</span>
+      <h3 class="text-lg font-extrabold text-uzum-dark mt-2">Kitob almashishni taklif qilish</h3>
+
+      <div id="swap-target-box" class="mt-4 p-3 rounded-2xl bg-uzum-surface flex items-center gap-3">
+        <!-- Tanlangan kitob haqida ma'lumot -->
+      </div>
+
+      <form onsubmit="submitSwap(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1.5">Evaziga qaysi kitobingizni taklif qilasiz?</label>
+          <select id="offer-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+            <!-- Mening javonimdagi kitoblar -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1.5">Kitob egasiga xabar (ixtiyoriy):</label>
+          <textarea id="swap-note" rows="2" placeholder="Assalomu alaykum! BookSwap orqali kitob almashsak bo'ladimi?" class="w-full px-3.5 py-2 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSwapModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-uzum-gray hover:bg-uzum-surface">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-semibold shadow-sm transition-colors">
+            Taklif yuborish
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: YANGI KITOB QO'SHISH ==================== -->
+  <div id="list-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="closeListModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold">
+        ✕
+      </button>
+
+      <span class="px-2.5 py-0.5 rounded-md bg-uzum-yellow text-uzum-dark text-xs font-extrabold">Yangi e'lon</span>
+      <h3 class="text-lg font-extrabold text-uzum-dark mt-2">BookSwap'ga kitob qo'shish</h3>
+      <p class="text-xs text-uzum-gray mt-0.5">O'qib bo'lgan kitobingizni joylashtiring va yangisiga almashtiring</p>
+
+      <form onsubmit="submitNewBook(event)" class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1">Kitob nomi *</label>
+          <input id="input-title" type="text" required placeholder="Masalan: O'tkan kunlar" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Muallif *</label>
+            <input id="input-author" type="text" required placeholder="Abdulla Qodiriy" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Janr *</label>
+            <select id="input-category" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+              <option value="Badiiy adabiyot">Badiiy adabiyot</option>
+              <option value="Fantastika">Fantastika</option>
+              <option value="Shaxsiy rivojlanish">Shaxsiy rivojlanish</option>
+              <option value="Tarix va biografiya">Tarix va biografiya</option>
+              <option value="IT va dasturlash">IT va dasturlash</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Kitob holati *</label>
+            <select id="input-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+              <option value="Yangidek">Yangidek</option>
+              <option value="Juda yaxshi">Juda yaxshi</option>
+              <option value="O'qilgan">O'qilgan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Hudud / Tuman *</label>
+            <input id="input-location" type="text" required value="Urganch, Markaz" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1">Qanday kitobga almashtirasiz?</label>
+          <input id="input-wishlist" type="text" placeholder="Masalan: Detektiv, Fantastika yoki har qanday janr" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeListModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-uzum-gray hover:bg-uzum-surface">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-semibold shadow-sm">
+            E'lonni joylash
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bildirishnoma (Toast) konteyneri -->
+  <div id="toast-box" class="fixed bottom-28 md:bottom-14 right-4 left-4 md:left-auto z-50 flex flex-col gap-2 md:max-w-sm pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT MANTIQI ==================== -->
+  <script>
+    // Kategoriyalar ro'yxati
+    const CATEGORIES = [
+      'Barchasi',
+      'Badiiy adabiyot',
+      'Fantastika',
+      'Shaxsiy rivojlanish',
+      'Tarix va biografiya',
+      'IT va dasturlash'
+    ];
+
+    // Bosh sahifa banner slaydlari
+    const HERO_SLIDES = [
+      {
+        badge: 'BookSwap Marketpleys',
+        title: "O'qib bo'lgan kitoblaringizni yangilariga bepul almashtiring!",
+        subtitle: "Urganch va O'zbekistonning barcha shaharlaridagi kitobxonlar bilan oson almashuv.",
+        cta: "Kitoblarni ko'rish",
+        action: "scrollToBooks()",
+        gradient: "from-[#7000FF] via-[#882BFF] to-[#4A00B8]"
+      },
+      {
+        badge: 'Xayriya Haftaligi ❤️',
+        title: "Maktab kutubxonalari uchun kitob sovg'a qiling",
+        subtitle: "Har bir topshirilgan kitob o'quvchilarning bilim olishiga xizmat qiladi.",
+        cta: "Xayriya bo'limi",
+        action: "switchView('charity')",
+        gradient: "from-[#5A00D1] via-[#9D174D] to-[#7000FF]"
+      },
+      {
+        badge: "0 so'm • Bepul almashish",
+        title: "Javoningizdagi kitobni joylashtiring va takliflar oling",
+        subtitle: "Bir necha soniya ichida yangi e'lon qo'shing va o'zingizga yoqqan asarni toping.",
+        cta: "+ Kitob qo'shish",
+        action: "openListModal()",
+        gradient: "from-[#3B0764] via-[#7000FF] to-[#6D28D9]"
+      }
+    ];
+
+    // Kitob muqovalari rang sxemalari
+    const BOOK_COVERS = [
+      { bg: 'from-[#7000FF] to-[#4C1D95]', spine: 'bg-black/25', accent: 'text-amber-300' },
+      { bg: 'from-[#0284C7] to-[#1E3A8A]', spine: 'bg-black/25', accent: 'text-sky-200' },
+      { bg: 'from-[#059669] to-[#064E3B]', spine: 'bg-black/25', accent: 'text-emerald-200' },
+      { bg: 'from-[#D97706] to-[#7C2D12]', spine: 'bg-black/25', accent: 'text-yellow-200' },
+      { bg: 'from-[#BE123C] to-[#4C0519]', spine: 'bg-black/25', accent: 'text-rose-200' },
+      { bg: 'from-[#4F46E5] to-[#1E1B4B]', spine: 'bg-black/25', accent: 'text-indigo-200' }
+    ];
+
+    // Kitoblar ma'lumotlar bazasi
+    let books = [
+      {
+        id: 1,
+        title: "Atom odatlar (Atomic Habits)",
+        author: "Jeyms Klir",
+        category: "Shaxsiy rivojlanish",
+        condition: "Yangidek",
+        rating: "5.0",
+        reviews: 34,
+        owner: "Malika R.",
+        location: "Urganch, Al-Xorazmiy ko'chasi",
+        wishlist: "Psixologiya yoki badiiy kitoblar",
+        badgeText: "Top kitob",
+        coverIdx: 3,
+        liked: true
+      },
+      {
+        id: 2,
+        title: "O'tkan kunlar",
+        author: "Abdulla Qodiriy",
+        category: "Badiiy adabiyot",
+        condition: "Juda yaxshi",
+        rating: "4.9",
+        reviews: 52,
+        owner: "Jasur K.",
+        location: "Urganch, Yoshlik shaharchasi",
+        wishlist: "Tarixiy romanlar",
+        badgeText: "Klassika",
+        coverIdx: 0,
+        liked: false
+      },
+      {
+        id: 3,
+        title: "Dune (Dyuna)",
+        author: "Frenk Gerbert",
+        category: "Fantastika",
+        condition: "Yangidek",
+        rating: "4.9",
+        reviews: 19,
+        owner: "Sardor B.",
+        location: "Urganch, Markaz",
+        wishlist: "Ilmiy fantastika yoki fentezi",
+        badgeText: "Almashish",
+        coverIdx: 1,
+        liked: true
+      },
+      {
+        id: 4,
+        title: "Sapiens: Insoniyatning qisqacha tarixi",
+        author: "Yuval Noy Xarari",
+        category: "Tarix va biografiya",
+        condition: "Juda yaxshi",
+        rating: "4.8",
+        reviews: 41,
+        owner: "Nilufar T.",
+        location: "Xiva, Ichan-Qal'a yonida",
+        wishlist: "Falsafa yoki jahon tarixi",
+        badgeText: "Tavsiya",
+        coverIdx: 2,
+        liked: false
+      },
+      {
+        id: 5,
+        title: "Clean Code (Toza kod)",
+        author: "Robert Martin",
+        category: "IT va dasturlash",
+        condition: "Yangidek",
+        rating: "5.0",
+        reviews: 27,
+        owner: "Azizbek M.",
+        location: "Urganch, IT Park",
+        wishlist: "Algoritmlar yoki System Design",
+        badgeText: "IT kitob",
+        coverIdx: 5,
+        liked: false
+      },
+      {
+        id: 6,
+        title: "Yarim tun kutubxonasi",
+        author: "Mett Xeyg",
+        category: "Badiiy adabiyot",
+        condition: "Yangidek",
+        rating: "4.9",
+        reviews: 23,
+        owner: "Madina S.",
+        location: "Urganch, 4-mavze",
+        wishlist: "Zamonaviy jahon adabiyoti",
+        badgeText: "Yangi e'lon",
+        coverIdx: 4,
+        liked: false
+      },
+      {
+        id: 7,
+        title: "Diqqat (Deep Work)",
+        author: "Kel Nyuport",
+        category: "Shaxsiy rivojlanish",
+        condition: "Juda yaxshi",
+        rating: "4.8",
+        reviews: 15,
+        owner: "Dilnoza H.",
+        location: "Urganch, Universitet hududi",
+        wishlist: "Biznes yoki menejment",
+        badgeText: "Almashish",
+        coverIdx: 2,
+        liked: false
+      },
+      {
+        id: 8,
+        title: "1984",
+        author: "Jorj Oruell",
+        category: "Fantastika",
+        condition: "O'qilgan",
+        rating: "4.9",
+        reviews: 64,
+        owner: "Timur A.",
+        location: "Urganch, Vokzal hududi",
+        wishlist: "Har qanday qiziqarli kitob",
+        badgeText: "Mashhur",
+        coverIdx: 0,
+        liked: false
+      },
+      {
+        id: 9,
+        title: "Alkimyogar",
+        author: "Paulo Koelo",
+        category: "Badiiy adabiyot",
+        condition: "Yangidek",
+        rating: "4.9",
+        reviews: 38,
+        owner: "Zarina O.",
+        location: "Urganch, Markaziy bog'",
+        wishlist: "Motivatsion yoki badiiy asar",
+        badgeText: "Almashish",
+        coverIdx: 3,
+        liked: false
+      },
+      {
+        id: 10,
+        title: "Stiv Jobs biografiyasi",
+        author: "Uolter Ayzekson",
+        category: "Tarix va biografiya",
+        condition: "Juda yaxshi",
+        rating: "5.0",
+        reviews: 29,
+        owner: "Behzod N.",
+        location: "Urganch, IT Park",
+        wishlist: "Startap va texnologiya kitoblari",
+        badgeText: "Top kitob",
+        coverIdx: 1,
+        liked: false
+      }
+    ];
+
+    // Foydalanuvchining shaxsiy javoni
+    let myShelf = [
+      {
+        id: 101,
+        title: "Boy ota, kambag'al ota",
+        author: "Robert Kiyosaki",
+        category: "Shaxsiy rivojlanish",
+        condition: "Yangidek",
+        coverIdx: 0
+      },
+      {
+        id: 102,
+        title: "Usta va Margarita",
+        author: "Mixail Bulgakov",
+        category: "Badiiy adabiyot",
+        condition: "Juda yaxshi",
+        coverIdx: 4
+      }
+    ];
+
+    // Almashish so'rovlari
+    let swapRequests = [
+      {
+        id: 501,
+        direction: "Yuborilgan",
+        targetTitle: "Atom odatlar (Atomic Habits)",
+        partner: "Malika R.",
+        offeredTitle: "Boy ota, kambag'al ota",
+        status: "Javob kutilmoqda",
+        time: "Bugun, 18:40"
+      },
+      {
+        id: 502,
+        direction: "Kelgan taklif",
+        targetTitle: "Usta va Margarita",
+        partner: "Jasur K.",
+        offeredTitle: "O'tkan kunlar",
+        status: "Tasdiqlash kerak",
+        time: "Kecha"
+      }
+    ];
+
+    // Xayriya loyihalari
+    let charityProjects = [
+      {
+        id: 1,
+        title: "Xorazm qishloq maktablari kutubxonasi",
+        organizer: "BookSwap Ta'lim Jamg'armasi",
+        desc: "Chekka hududlardagi 5 ta umumta'lim maktabi o'quvchilari uchun badiiy va ilmiy kitoblar to'plami.",
+        collected: 215,
+        goal: 300,
+        tag: "Maktablar uchun"
+      },
+      {
+        id: 2,
+        title: "Talabalar uchun IT va dasturlash javoni",
+        organizer: "BookSwap Yoshlar Klubi",
+        desc: "Dasturlash, ingliz tili va matematika fanlaridan qo'llanmalarni talabalar o'quv zaliga yetkazish.",
+        collected: 108,
+        goal: 150,
+        tag: "Talabalar uchun"
+      },
+      {
+        id: 3,
+        title: "Mahalla ochiq kitob burchaklari",
+        organizer: "BookSwap Hamjamiyati",
+        desc: "Istirohat bog'lari va jamoat joylaridagi bepul kitob javonlarini yangi asarlar bilan boyitish.",
+        collected: 368,
+        goal: 400,
+        tag: "Shahar loyihasi"
+      }
+    ];
+
+    let currentCategory = 'Barchasi';
+    let currentSlide = 0;
+    let activeSwapTargetId = null;
+    let charityCount = 1;
+    let slideInterval = null;
+
+    // Sahifa yuklanganda ishga tushirish
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCategories();
+      renderHeroSlide();
+      startCarouselAutoplay();
+      applyAllFilters();
+      renderCharity();
+      renderSwapsAndShelf();
+      updateBadges();
+    });
+
+    // Tashqariga bosilganda ochiq dropdownlarni yopish
+    document.addEventListener('click', (e) => {
+      const cityWrapper = document.getElementById('city-selector-wrapper');
+      const cityDropdown = document.getElementById('city-dropdown');
+      if (cityWrapper && cityDropdown && !cityWrapper.contains(e.target)) {
+        cityDropdown.classList.add('hidden');
+      }
+    });
+
+    /* ==================== SAHIFA KO'RINISHLARINI ALMASHTIRISH ==================== */
+    function switchView(viewName) {
+      const views = ['home', 'favorites', 'charity', 'swaps'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const mobBtn = document.getElementById(`mob-${v}`);
+        if (v === viewName) {
+          el.classList.remove('hidden');
+          el.classList.add('block');
+          if (mobBtn) {
+            mobBtn.classList.remove('text-uzum-gray', 'font-medium');
+            mobBtn.classList.add('text-uzum-purple', 'font-semibold');
+          }
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('block');
+          if (mobBtn) {
+            mobBtn.classList.remove('text-uzum-purple', 'font-semibold');
+            mobBtn.classList.add('text-uzum-gray', 'font-medium');
+          }
+        }
+      });
+
+      if (viewName === 'favorites') {
+        renderFavorites();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ==================== SHAHAR VA KATALOG BOSHQARUVI ==================== */
+    function toggleCityDropdown() {
+      document.getElementById('city-dropdown').classList.toggle('hidden');
+    }
+
+    function selectCity(city) {
+      document.getElementById('selected-city').textContent = city;
+      document.getElementById('city-dropdown').classList.add('hidden');
+      showToast(`Shahar tanlandi: ${city}`);
+    }
+
+    function toggleCatalogMenu() {
+      const dropdown = document.getElementById('catalog-dropdown');
+      const bars = document.getElementById('catalog-icon-bars');
+      const close = document.getElementById('catalog-icon-close');
+      const isHidden = dropdown.classList.contains('hidden');
+
+      if (isHidden) {
+        dropdown.classList.remove('hidden');
+        bars.classList.add('hidden');
+        close.classList.remove('hidden');
+      } else {
+        dropdown.classList.add('hidden');
+        bars.classList.remove('hidden');
+        close.classList.add('hidden');
+      }
+    }
+
+    function selectCategoryFromCatalog(category) {
+      currentCategory = category;
+      renderCategories();
+      applyAllFilters();
+      toggleCatalogMenu();
+      switchView('home');
+    }
+
+    function filterByCondition(cond) {
+      document.getElementById('condition-select').value = cond;
+      applyAllFilters();
+      toggleCatalogMenu();
+      switchView('home');
+    }
+
+    /* ==================== BANNER KARUSELI ==================== */
+    function renderHeroSlide() {
+      const slide = HERO_SLIDES[currentSlide];
+      const container = document.getElementById('hero-slides');
+      container.innerHTML = `
+        <div class="bg-gradient-to-r ${slide.gradient} px-6 py-8 sm:px-14 sm:py-12 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 min-h-[210px] sm:min-h-[250px]">
+          <div class="space-y-2.5 sm:space-y-3 max-w-xl">
+            <span class="inline-block px-3 py-1 rounded-lg bg-uzum-yellow text-uzum-dark text-xs font-extrabold tracking-tight">
+              ${slide.badge}
+            </span>
+            <h2 class="text-xl sm:text-3xl font-extrabold leading-tight tracking-tight">
+              ${slide.title}
+            </h2>
+            <p class="text-xs sm:text-sm text-white/85 leading-relaxed">
+              ${slide.subtitle}
+            </p>
+            <div class="pt-1">
+              <button type="button" onclick="${slide.action}" class="px-5 py-2.5 rounded-xl bg-white text-uzum-purple hover:bg-uzum-purpleLight font-bold text-xs sm:text-sm transition-colors shadow-sm">
+                ${slide.cta}
+              </button>
+            </div>
+          </div>
+
+          <!-- Dekorativ kitob kartochkalari -->
+          <div class="hidden md:flex items-center gap-3 pr-8">
+            <div class="w-24 h-32 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 p-3 flex flex-col justify-between -rotate-6 shadow-lg">
+              <span class="text-[10px] font-bold uppercase text-uzum-yellow">BookSwap</span>
+              <span class="text-xs font-bold leading-snug">Yangi hikoyalar olami</span>
+            </div>
+            <div class="w-28 h-36 rounded-xl bg-white text-uzum-dark p-3.5 flex flex-col justify-between rotate-3 shadow-xl">
+              <span class="px-1.5 py-0.5 rounded bg-uzum-yellow text-[9px] font-extrabold w-fit">0 so'm</span>
+              <div>
+                <div class="text-xs font-extrabold text-uzum-purple">Kitob Almashish</div>
+                <div class="text-[10px] text-uzum-gray mt-0.5">1,400+ kitob tayyor</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const dots = document.getElementById('hero-dots');
+      dots.innerHTML = HERO_SLIDES.map((_, idx) => `
+        <button type="button" onclick="goToSlide(${idx})" class="h-1.5 rounded-full transition-all ${
+          idx === currentSlide ? 'w-6 bg-white' : 'w-1.5 bg-white/45'
+        }" aria-label="Slayd ${idx + 1}"></button>
+      `).join('');
+    }
+
+    function nextSlide() {
+      currentSlide = (currentSlide + 1) % HERO_SLIDES.length;
+      renderHeroSlide();
+    }
+
+    function prevSlide() {
+      currentSlide = (currentSlide - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+      renderHeroSlide();
+    }
+
+    function goToSlide(idx) {
+      currentSlide = idx;
+      renderHeroSlide();
+    }
+
+    function startCarouselAutoplay() {
+      if (slideInterval) clearInterval(slideInterval);
+      slideInterval = setInterval(nextSlide, 5500);
+    }
+
+    function scrollToBooks() {
+      document.getElementById('books-grid').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ==================== KATEGORIYALAR VA QIDIRUV ==================== */
+    function renderCategories() {
+      const strip = document.getElementById('category-strip');
+      strip.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === currentCategory;
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat}')"
+            class="whitespace-nowrap pb-1 border-b-2 transition-colors ${
+              active
+                ? 'border-uzum-purple text-uzum-purple font-semibold'
+                : 'border-transparent hover:text-uzum-dark'
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('') + `
+        <button type="button" onclick="switchView('charity')" class="whitespace-nowrap pb-1 border-b-2 border-transparent text-uzum-purple font-semibold hover:underline">
+          ❤️ Xayriya aksiyalari
+        </button>
+      `;
+    }
+
+    function selectCategory(cat) {
+      currentCategory = cat;
+      renderCategories();
+      applyAllFilters();
+      switchView('home');
+    }
+
+    function handleSearch() {
+      const input = document.getElementById('search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !input.value.trim());
+      }
+      const homeView = document.getElementById('view-home');
+      if (homeView.classList.contains('hidden')) {
+        switchView('home');
+      }
+      applyAllFilters();
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      handleSearch();
+      input.focus();
+    }
+
+    function resetFilters() {
+      currentCategory = 'Barchasi';
+      document.getElementById('search-input').value = '';
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      document.getElementById('condition-select').value = 'Barchasi';
+      renderCategories();
+      applyAllFilters();
+    }
+
+    function applyAllFilters() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const cond = document.getElementById('condition-select').value;
+
+      const filtered = books.filter(book => {
+        const matchCat = currentCategory === 'Barchasi' || book.category === currentCategory;
+        const matchCond = cond === 'Barchasi' || book.condition === cond;
+        const matchQuery =
+          book.title.toLowerCase().includes(q) ||
+          book.author.toLowerCase().includes(q) ||
+          book.category.toLowerCase().includes(q) ||
+          book.location.toLowerCase().includes(q);
+        return matchCat && matchCond && matchQuery;
+      });
+
+      const heading = document.getElementById('section-heading');
+      heading.textContent = currentCategory === 'Barchasi'
+        ? `Almashish uchun kitoblar (${filtered.length})`
+        : `${currentCategory} (${filtered.length})`;
+
+      renderBookGrid(filtered, 'books-grid', 'empty-state');
+    }
+
+    /* ==================== UZUM MARKET KITOB KARTOCHKASI ==================== */
+    function buildBookCover(book, size = 'card') {
+      const style = BOOK_COVERS[book.coverIdx % BOOK_COVERS.length];
+      if (size === 'mini') {
+        return `
+          <div class="w-12 h-16 rounded-lg bg-gradient-to-br ${style.bg} p-1.5 flex flex-col justify-between text-white shrink-0 relative overflow-hidden shadow-sm">
+            <div class="w-1 h-full ${style.spine} absolute left-0 top-0"></div>
+            <div class="text-[8px] font-bold leading-tight line-clamp-2 pl-0.5">${book.title}</div>
+            <div class="text-[7px] text-white/80 truncate pl-0.5">${book.author}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-[72%] h-[78%] rounded-r-xl rounded-l-sm bg-gradient-to-br ${style.bg} p-3 sm:p-4 flex flex-col justify-between text-white shadow-lg relative overflow-hidden uzum-card-img">
+          <div class="w-2.5 h-full ${style.spine} absolute left-0 top-0"></div>
+          <div class="pl-1.5">
+            <span class="text-[9px] uppercase tracking-wider font-bold ${style.accent} block truncate">${book.author}</span>
+            <h4 class="text-xs sm:text-sm font-extrabold leading-snug line-clamp-3 mt-1">${book.title}</h4>
+          </div>
+          <div class="pl-1.5 flex items-center justify-between text-[9px] text-white/75 font-medium">
+            <span>BookSwap</span>
+            <span>${book.condition}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function createUzumCardHTML(book) {
+      return `
+        <article class="uzum-card group flex flex-col justify-between bg-white rounded-2xl transition-all">
+          <div>
+            <!-- Kulrang fonli muqova konteyneri (#F2F4F7) -->
+            <div onclick="openDetailModal(${book.id})" class="aspect-[3/4] rounded-2xl bg-uzum-surface relative flex items-center justify-center overflow-hidden cursor-pointer">
+              ${buildBookCover(book, 'card')}
+
+              <!-- Saralanganlarga qo'shish (Yurakcha) -->
+              <button
+                type="button"
+                onclick="event.stopPropagation(); toggleLike(${book.id})"
+                class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/85 hover:bg-white flex items-center justify-center shadow-sm transition-transform active:scale-90"
+                aria-label="Saralanganlarga qo'shish"
+              >
+                <svg class="w-4 h-4 ${book.liked ? 'text-uzum-purple fill-uzum-purple' : 'text-uzum-dark'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                </svg>
+              </button>
+
+              <!-- Pastki chap burchakdagi binafsha yorliq -->
+              <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-uzum-purple text-white text-[10px] font-bold tracking-tight">
+                ${book.badgeText}
+              </span>
+            </div>
+
+            <!-- Kitob ma'lumotlari -->
+            <div onclick="openDetailModal(${book.id})" class="pt-2.5 px-1 cursor-pointer space-y-1">
+              <h3 class="text-[13px] sm:text-sm font-medium text-uzum-dark group-hover:text-uzum-purple transition-colors line-clamp-2 leading-snug">
+                ${book.title} — <span class="text-uzum-gray">${book.author}</span>
+              </h3>
+
+              <div class="flex items-center gap-1 text-[11px] text-uzum-muted">
+                <span class="text-amber-400 text-xs">★</span>
+                <span class="font-semibold text-uzum-dark">${book.rating}</span>
+                <span>(${book.reviews} sharh)</span>
+              </div>
+
+              <!-- Uzum Market uslubidagi sariq aksent yorliq -->
+              <div class="pt-0.5">
+                <span class="inline-block bg-uzum-yellow text-uzum-dark text-[11px] font-bold px-1.5 py-0.5 rounded">
+                  0 so'm • Bepul almashish
+                </span>
+              </div>
+
+              <div class="text-[11px] text-uzum-gray pt-0.5 truncate">
+                Egasi: <span class="font-semibold text-uzum-dark">${book.owner}</span> • ${book.location.split(',')[0]}
+              </div>
+              <div class="text-[11px] text-uzum-muted truncate">
+                Almashadi: ${book.wishlist}
+              </div>
+            </div>
+          </div>
+
+          <!-- Almashish tugmasi -->
+          <div class="pt-2.5 px-1">
+            <button
+              type="button"
+              onclick="openSwapModal(${book.id})"
+              class="w-full py-2 px-3 rounded-xl bg-uzum-purpleLight hover:bg-uzum-purple text-uzum-purple hover:text-white font-semibold text-xs sm:text-[13px] transition-colors flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+              </svg>
+              <span>Almashish</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderBookGrid(list, gridId, emptyId) {
+      const grid = document.getElementById(gridId);
+      const empty = document.getElementById(emptyId);
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(createUzumCardHTML).join('');
+    }
+
+    /* ==================== SARALANGANLAR ==================== */
+    function toggleLike(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (!book) return;
+      book.liked = !book.liked;
+
+      updateBadges();
+      applyAllFilters();
+
+      if (!document.getElementById('view-favorites').classList.contains('hidden')) {
+        renderFavorites();
+      }
+
+      showToast(book.liked ? `"${book.title}" saralanganlarga qo'shildi` : `"${book.title}" saralanganlardan olib tashlandi`);
+    }
+
+    function renderFavorites() {
+      const likedBooks = books.filter(b => b.liked);
+      renderBookGrid(likedBooks, 'favorites-grid', 'favorites-empty');
+    }
+
+    function updateBadges() {
+      const favCount = books.filter(b => b.liked).length;
+      const swapCount = swapRequests.length;
+
+      document.getElementById('fav-count-badge').textContent = favCount;
+      document.getElementById('mob-fav-badge').textContent = favCount;
+      document.getElementById('swap-count-badge').textContent = swapCount;
+      document.getElementById('mob-swap-badge').textContent = swapCount;
+    }
+
+    /* ==================== KITOB TAFSILOTLARI MODALI ==================== */
+    function openDetailModal(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (!book) return;
+
+      const body = document.getElementById('detail-modal-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+          <div class="aspect-[3/4] rounded-2xl bg-uzum-surface flex items-center justify-center p-4">
+            ${buildBookCover(book, 'card')}
+          </div>
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-uzum-purpleLight text-uzum-purple text-xs font-bold">${book.category}</span>
+                <span class="text-xs text-uzum-muted">★ ${book.rating} (${book.reviews} sharh)</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-uzum-dark mt-2">${book.title}</h3>
+              <p class="text-sm font-medium text-uzum-gray">${book.author}</p>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-uzum-surface space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-uzum-muted">Kitob holati:</span>
+                <span class="font-bold text-uzum-dark">${book.condition}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-uzum-muted">Egasi:</span>
+                <span class="font-bold text-uzum-dark">${book.owner}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-uzum-muted">Manzil:</span>
+                <span class="font-bold text-uzum-dark">${book.location}</span>
+              </div>
+            </div>
+
+            <div>
+              <span class="inline-block bg-uzum-yellow text-uzum-dark text-xs font-extrabold px-2 py-1 rounded-md">
+                0 so'm • Bepul almashish
+              </span>
+              <p class="text-xs text-uzum-gray mt-2">
+                <strong class="text-uzum-dark">Nimaga almashtiradi:</strong> ${book.wishlist}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-2">
+              <button type="button" onclick="closeDetailModal(); openSwapModal(${book.id})" class="flex-1 py-3 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-bold transition-colors">
+                Almashishni taklif qilish
+              </button>
+              <button type="button" onclick="toggleLike(${book.id}); openDetailModal(${book.id})" class="p-3 rounded-xl bg-uzum-surface hover:bg-uzum-purpleLight text-uzum-purple transition-colors" aria-label="Saralangan">
+                <svg class="w-5 h-5 ${book.liked ? 'fill-uzum-purple' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* ==================== ALMASHISH MODALI ==================== */
+    function openSwapModal(bookId) {
+      const book = books.find(b => b.id === bookId);
+      if (!book) return;
+      activeSwapTargetId = bookId;
+
+      document.getElementById('swap-target-box').innerHTML = `
+        ${buildBookCover(book, 'mini')}
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-uzum-purple">Egasi: ${book.owner}</div>
+          <div class="text-sm font-bold text-uzum-dark truncate">${book.title}</div>
+          <div class="text-xs text-uzum-gray truncate">${book.author} • ${book.condition}</div>
+        </div>
+      `;
+
+      const select = document.getElementById('offer-select');
+      select.innerHTML = myShelf.map(b => `
+        <option value="${b.title}">${b.title} (${b.condition})</option>
+      `).join('');
+
+      const modal = document.getElementById('swap-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSwapModal() {
+      const modal = document.getElementById('swap-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeSwapTargetId = null;
+    }
+
+    function submitSwap(event) {
+      event.preventDefault();
+      const targetBook = books.find(b => b.id === activeSwapTargetId);
+      const offeredTitle = document.getElementById('offer-select').value;
+
+      if (targetBook) {
+        swapRequests.unshift({
+          id: Date.now(),
+          direction: 'Yuborilgan',
+          targetTitle: targetBook.title,
+          partner: targetBook.owner,
+          offeredTitle: offeredTitle,
+          status: 'Javob kutilmoqda',
+          time: 'Hozirgina'
+        });
+        updateBadges();
+        renderSwapsAndShelf();
+        showToast(`"${targetBook.title}" uchun BookSwap taklifi yuborildi!`);
+      }
+
+      document.getElementById('swap-note').value = '';
+      closeSwapModal();
+    }
+
+    /* ==================== YANGI KITOB QO'SHISH MODALI ==================== */
+    function openListModal() {
+      const modal = document.getElementById('list-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeListModal() {
+      const modal = document.getElementById('list-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitNewBook(event) {
+      event.preventDefault();
+      const title = document.getElementById('input-title').value.trim();
+      const author = document.getElementById('input-author').value.trim();
+      const category = document.getElementById('input-category').value;
+      const condition = document.getElementById('input-condition').value;
+      const location = document.getElementById('input-location').value.trim();
+      const wishlist = document.getElementById('input-wishlist').value.trim() || "Har qanday qiziqarli kitob";
+      const coverIdx = Math.floor(Math.random() * BOOK_COVERS.length);
+
+      const newBook = {
+        id: Date.now(),
+        title,
+        author,
+        category,
+        condition,
+        rating: "5.0",
+        reviews: 1,
+        owner: "Siz",
+        location,
+        wishlist,
+        badgeText: "Yangi e'lon",
+        coverIdx,
+        liked: false
+      };
+
+      books.unshift(newBook);
+      myShelf.unshift(newBook);
+
+      applyAllFilters();
+      renderSwapsAndShelf();
+      event.target.reset();
+      closeListModal();
+      showToast(`"${title}" BookSwap katalogiga qo'shildi!`);
+    }
+
+    /* ==================== XAYRIYA LOYIHALARI ==================== */
+    function renderCharity() {
+      const grid = document.getElementById('charity-cards-grid');
+      grid.innerHTML = charityProjects.map(item => {
+        const pct = Math.min(100, Math.round((item.collected / item.goal) * 100));
+        return `
+          <div class="bg-white rounded-2xl border border-uzum-border p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-md bg-uzum-purpleLight text-uzum-purple text-xs font-bold">${item.tag}</span>
+                <span class="text-xs font-extrabold text-uzum-purple">${pct}%</span>
+              </div>
+              <h3 class="text-base font-extrabold text-uzum-dark">${item.title}</h3>
+              <p class="text-xs font-semibold text-uzum-gray">${item.organizer}</p>
+              <p class="text-xs text-uzum-gray leading-relaxed">${item.desc}</p>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <div class="w-full h-2 rounded-full bg-uzum-surface overflow-hidden">
+                <div class="h-full rounded-full bg-uzum-purple transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs font-semibold text-uzum-dark">
+                <span>${item.collected} ta yig'ildi</span>
+                <span class="text-uzum-muted">Maqsad: ${item.goal} ta</span>
+              </div>
+              <button type="button" onclick="donateBook(${item.id})" class="w-full py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-xs sm:text-sm font-semibold transition-colors">
+                + 1 ta kitob xayriya qilish
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function donateBook(id) {
+      const project = charityProjects.find(p => p.id === id);
+      if (!project) return;
+      project.collected += 1;
+      charityCount += 1;
+      document.getElementById('user-charity-total').textContent = `${charityCount} ta kitob`;
+      renderCharity();
+      showToast(`"${project.title}" loyihasiga 1 ta kitob xayriya qilindi!`);
+    }
+
+    /* ==================== ALMASHISHLAR VA SHAXSIY JAVON ==================== */
+    function renderSwapsAndShelf() {
+      const swapsBox = document.getElementById('swaps-container');
+      swapsBox.innerHTML = swapRequests.map(req => {
+        const incoming = req.direction === 'Kelgan taklif';
+        const accepted = req.status === 'Tasdiqlangan';
+        return `
+          <div class="bg-white rounded-2xl border border-uzum-border p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                  incoming ? 'bg-uzum-yellow text-uzum-dark' : 'bg-uzum-purpleLight text-uzum-purple'
+                }">
+                  ${req.direction}
+                </span>
+                <h4 class="text-sm sm:text-base font-bold text-uzum-dark mt-2">
+                  ${incoming ? `${req.partner} "${req.targetTitle}" kitobini so'radi` : `"${req.targetTitle}" uchun taklif`}
+                </h4>
+                <p class="text-xs text-uzum-gray mt-0.5">
+                  ${incoming ? 'Evaziga taklif:' : 'Sizning kitobingiz:'}
+                  <strong class="text-uzum-dark">"${req.offeredTitle}"</strong>
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${
+                accepted ? 'bg-emerald-50 text-emerald-700' : 'bg-uzum-surface text-uzum-gray'
+              }">
+                ${req.status}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-uzum-border">
+              <span class="text-[11px] text-uzum-muted">${req.time}</span>
+              <div class="flex items-center gap-2">
+                ${
+                  incoming && !accepted
+                    ? `<button type="button" onclick="acceptSwapRequest(${req.id})" class="px-3.5 py-1.5 rounded-xl bg-uzum-purple text-white text-xs font-semibold hover:bg-uzum-purpleHover">Tasdiqlash</button>`
+                    : ''
+                }
+                <button type="button" onclick="removeSwapRequest(${req.id})" class="px-3 py-1.5 rounded-xl bg-uzum-surface hover:bg-rose-50 text-uzum-gray hover:text-rose-600 text-xs font-semibold">
+                  ${accepted ? 'Arxivlash' : 'Bekor qilish'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const shelfBox = document.getElementById('my-shelf-container');
+      shelfBox.innerHTML = myShelf.map(b => `
+        <div class="bg-white rounded-2xl border border-uzum-border p-3.5 flex items-center gap-3">
+          ${buildBookCover(b, 'mini')}
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-bold text-uzum-dark truncate">${b.title}</h4>
+            <p class="text-xs text-uzum-gray truncate">${b.author}</p>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-uzum-surface text-uzum-dark text-[10px] font-semibold">
+              ${b.condition}
+            </span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function acceptSwapRequest(id) {
+      const req = swapRequests.find(r => r.id === id);
+      if (req) {
+        req.status = 'Tasdiqlangan';
+        req.time = 'Hozirgina';
+        renderSwapsAndShelf();
+        showToast(`Almashish tasdiqlandi! ${req.partner} bilan bog'lanishingiz mumkin.`);
+      }
+    }
+
+    function removeSwapRequest(id) {
+      swapRequests = swapRequests.filter(r => r.id !== id);
+      updateBadges();
+      renderSwapsAndShelf();
+      showToast("So'rov o'chirildi.");
+    }
+
+    /* ==================== BILDIRISHNOMA (TOAST) ==================== */
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-uzum-dark text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300';
+      el.innerHTML = `
+        <span class="w-5 h-5 rounded-full bg-uzum-purple text-white flex items-center justify-center text-[11px] font-bold shrink-0">✓</span>
+        <span class="flex-1">${msg}</span>
+      `;
+      box.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
