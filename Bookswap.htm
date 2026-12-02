@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BookSwap — Kitob almashish va xayriya marketpleysi</title>
+  <!-- Ilova (PWA) sozlamalari: Android, iOS va Windows uchun -->
+  <meta name="theme-color" content="#7000FF" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BookSwap" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%237000FF'/><text x='50' y='67' font-size='54' font-family='Arial,sans-serif' font-weight='bold' fill='white' text-anchor='middle'>B</text></svg>" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%237000FF'/><text x='50' y='67' font-size='54' font-family='Arial,sans-serif' font-weight='bold' fill='white' text-anchor='middle'>B</text></svg>" />
+  <link rel="manifest" id="pwa-manifest" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind Custom Theme Configuration (Uzum Market Palette) -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            uzum: {
+              purple: '#7000FF',
+              purpleHover: '#5C00D6',
+              purpleLight: '#F0F0FF',
+              purpleTint: '#E5E5FF',
+              yellow: '#FFFF00',
+              surface: '#F2F4F7',
+              dark: '#1F2026',
+              gray: '#595B66',
+              muted: '#8B8E99',
+              border: '#E2E4E9'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FFFFFF;
+      color: #1F2026;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .uzum-card-img {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .uzum-card:hover .uzum-card-img {
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased pb-40 md:pb-14 selection:bg-uzum-purple selection:text-white">
+
+  <!-- ==================== TOP UTILITY BAR (UZUM STYLE) ==================== -->
+  <div class="hidden md:block bg-uzum-surface text-xs text-uzum-dark border-b border-uzum-border/60">
+    <div class="max-w-[1240px] mx-auto px-4 h-8 flex items-center justify-between">
+      <div class="flex items-center gap-5">
+        <!-- Shahar tanlash menyusi -->
+        <div class="relative" id="city-selector-wrapper">
+          <button type="button" onclick="toggleCityDropdown()" class="flex items-center gap-1.5 font-medium hover:text-uzum-purple transition-colors">
+            <svg class="w-3.5 h-3.5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            <span>Shahar: <strong id="selected-city" class="underline decoration-uzum-dark/40 underline-offset-2">Urganch</strong></span>
+          </button>
+          <div id="city-dropdown" class="hidden absolute left-0 top-7 z-50 bg-white rounded-xl shadow-xl border border-uzum-border py-1.5 w-44">
+            <button type="button" onclick="selectCity('Urganch')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Urganch</button>
+            <button type="button" onclick="selectCity('Toshkent')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Toshkent</button>
+            <button type="button" onclick="selectCity('Samarqand')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Samarqand</button>
+            <button type="button" onclick="selectCity('Buxoro')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Buxoro</button>
+            <button type="button" onclick="selectCity('Xiva')" class="w-full text-left px-3.5 py-1.5 hover:bg-uzum-purpleLight hover:text-uzum-purple font-medium">Xiva</button>
+          </div>
+        </div>
+        <button type="button" onclick="switchView('charity')" class="font-medium text-uzum-gray hover:text-uzum-dark transition-colors">
+          Topshirish va xayriya punktlari
+        </button>
+      </div>
+
+      <div class="text-uzum-muted font-medium">
+        O'qib bo'lgan kitoblaringizni bepul almashtiring 📚
+      </div>
+
+      <div class="flex items-center gap-4 font-medium text-uzum-gray">
+        <span id="top-server-status" class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>Serverga ulangan</span>
+        </span>
+        <button type="button" onclick="openInstallModal()" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-uzum-purple text-white font-semibold hover:bg-uzum-purpleHover transition-colors">
+          <span>📲 Ilovani o'rnatish</span>
+        </button>
+        <button type="button" onclick="openListModal()" class="hover:text-uzum-dark transition-colors">
+          Kitob joylashtirish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STICKY MAIN HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-uzum-border/70">
+    <div class="max-w-[1240px] mx-auto px-3 sm:px-4">
+      <div class="flex items-center justify-between h-16 sm:h-[72px] gap-2.5 sm:gap-4">
+
+        <!-- Chap qism: Logotip va Katalog tugmasi -->
+        <div class="flex items-center gap-3 sm:gap-4">
+          <button type="button" onclick="switchView('home')" class="flex items-center gap-2 shrink-0 focus:outline-none group">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-uzum-purple flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                <path d="M9.5 9h5l-1.5-1.5"></path>
+                <path d="M14.5 13h-5l1.5 1.5"></path>
+              </svg>
+            </div>
+            <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-uzum-purple">
+              BookSwap
+            </span>
+          </button>
+
+          <!-- Uzum Market uslubidagi Katalog tugmasi -->
+          <button type="button" id="catalog-btn" onclick="toggleCatalogMenu()" class="hidden md:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-uzum-purpleLight hover:bg-uzum-purpleTint text-uzum-purple font-semibold text-sm transition-colors shrink-0">
+            <svg id="catalog-icon-bars" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"></path>
+            </svg>
+            <svg id="catalog-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+            <span>Katalog</span>
+          </button>
+        </div>
+
+        <!-- O'ng qism: Desktop harakat tugmalari -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <button type="button" onclick="switchView('favorites')" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-uzum-surface text-uzum-dark font-medium text-sm transition-colors">
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+            </svg>
+            <span>Saralangan</span>
+            <span id="fav-count-badge" class="px-1.5 py-0.5 rounded-md bg-uzum-purple text-white text-[11px] font-bold">2</span>
+          </button>
+
+          <button type="button" onclick="switchView('swaps')" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-uzum-surface text-uzum-dark font-medium text-sm transition-colors">
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+            </svg>
+            <span>Almashishlar</span>
+            <span id="swap-count-badge" class="px-1.5 py-0.5 rounded-md bg-uzum-surface text-uzum-dark text-[11px] font-bold">0</span>
+          </button>
+
+          <button type="button" onclick="openListModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white font-semibold text-sm transition-colors shadow-sm">
+            <span>+ Kitob qo'shish</span>
+          </button>
+
+          <!-- Profil ochish / Mening profilim tugmasi -->
+          <button type="button" onclick="openProfileSection()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-uzum-purpleLight hover:bg-uzum-purpleTint text-uzum-purple font-bold text-sm transition-colors">
+            <span id="header-profile-avatar" class="w-6 h-6 rounded-full bg-uzum-purple text-white text-[11px] font-extrabold flex items-center justify-center">👤</span>
+            <span id="header-profile-label">Profil ochish</span>
+          </button>
+        </div>
+
+        <!-- Mobil tezkor profil va ilova o'rnatish tugmalari -->
+        <div class="lg:hidden flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openProfileSection()" class="px-2.5 py-2 rounded-xl bg-uzum-surface text-uzum-dark text-xs font-bold shrink-0 active:scale-95 transition-transform flex items-center gap-1">
+            <span id="mob-header-avatar">👤</span>
+            <span id="mob-header-profile-label" class="max-w-[90px] truncate">Profil</span>
+          </button>
+          <button type="button" onclick="openInstallModal()" class="px-2.5 py-2 rounded-xl bg-uzum-purpleLight text-uzum-purple text-xs font-bold shrink-0 active:scale-95 transition-transform" title="Ilovani o'rnatish">
+            📲
+          </button>
+        </div>
+      </div>
+
+      <!-- Gorizontal kategoriyalar lentasi -->
+      <div id="category-strip" class="flex items-center gap-5 overflow-x-auto no-scrollbar pb-2.5 pt-0.5 text-[13px] font-medium text-uzum-gray">
+        <!-- JS orqali to'ldiriladi -->
+      </div>
+    </div>
+
+    <!-- Katalog ochiladigan menyusi -->
+    <div id="catalog-dropdown" class="hidden border-t border-uzum-border bg-white shadow-2xl">
+      <div class="max-w-[1240px] mx-auto px-4 py-6 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-uzum-muted mb-3">Janrlar bo'yicha</h4>
+          <ul class="space-y-2 text-sm font-medium text-uzum-dark">
+            <li><button type="button" onclick="selectCategoryFromCatalog('Badiiy adabiyot')" class="hover:text-uzum-purple flex items-center gap-2">📖 Badiiy adabiyot</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('Fantastika')" class="hover:text-uzum-purple flex items-center gap-2">🚀 Fantastika va sarguzasht</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('Shaxsiy rivojlanish')" class="hover:text-uzum-purple flex items-center gap-2">💡 Shaxsiy rivojlanish va biznes</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('Biznes')" class="hover:text-uzum-purple flex items-center gap-2">🏛️ Tarix va biznes</button></li>
+            <li><button type="button" onclick="selectCategoryFromCatalog('IT va dasturlash')" class="hover:text-uzum-purple flex items-center gap-2">💻 IT va zamonaviy fanlar</button></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-uzum-muted mb-3">Kitob holati</h4>
+          <ul class="space-y-2 text-sm font-medium text-uzum-dark">
+            <li><button type="button" onclick="filterByCondition('Yangidek')" class="hover:text-uzum-purple">✨ Yangidek (Ideal holatda)</button></li>
+            <li><button type="button" onclick="filterByCondition('Juda yaxshi')" class="hover:text-uzum-purple">👍 Juda yaxshi holatda</button></li>
+            <li><button type="button" onclick="filterByCondition('O\'qilgan')" class="hover:text-uzum-purple">📘 Ehtiyotlab o'qilgan</button></li>
+          </ul>
+        </div>
+        <div class="bg-uzum-purpleLight rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-uzum-yellow text-uzum-dark text-[11px] font-bold">Xayriya loyihasi</span>
+            <h4 class="text-base font-bold text-uzum-dark mt-2">Kitoblarga ikkinchi hayot bering!</h4>
+            <p class="text-xs text-uzum-gray mt-1 leading-relaxed">Maktab kutubxonalari va talabalar uchun kitob xayriya qiling.</p>
+          </div>
+          <button type="button" onclick="switchView('charity'); toggleCatalogMenu();" class="mt-4 w-full py-2 rounded-xl bg-uzum-purple text-white text-xs font-semibold hover:bg-uzum-purpleHover transition-colors">
+            Xayriya bo'limiga o'tish
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ASOSIY KONTENT ==================== -->
+  <main class="flex-1 max-w-[1240px] w-full mx-auto px-3 sm:px-4 pt-4 sm:pt-5">
+
+    <!-- ==================== 1-BO'LIM: BOSH SAHIFA MARKETPLEYS ==================== -->
+    <section id="view-home" class="block space-y-6 sm:space-y-8">
+
+      <!-- Uzum Market Banner Karuseli -->
+      <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm">
+        <div id="hero-slides" class="transition-all duration-500">
+          <!-- Slayd JS orqali chiziladi -->
+        </div>
+
+        <button type="button" onclick="prevSlide()" class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-uzum-dark shadow-md items-center justify-center transition-transform active:scale-95" aria-label="Oldingi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+          </svg>
+        </button>
+        <button type="button" onclick="nextSlide()" class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-uzum-dark shadow-md items-center justify-center transition-transform active:scale-95" aria-label="Keyingi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </button>
+
+        <div id="hero-dots" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+          <!-- Slayd nuqtalari -->
+        </div>
+      </div>
+
+      <!-- Sarlavha, Filtr va To'liq Kenglikdagi Qidiruv Satri -->
+      <div class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <h1 id="section-heading" class="text-xl sm:text-2xl font-bold text-uzum-dark tracking-tight">
+              Almashish uchun kitoblar (6)
+            </h1>
+            <svg class="w-5 h-5 text-uzum-dark" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="condition-select" onchange="applyAllFilters()" class="px-3 py-2 rounded-xl bg-uzum-surface text-xs sm:text-sm font-medium text-uzum-dark focus:outline-none focus:ring-2 focus:ring-uzum-purple/30">
+              <option value="Barchasi">Holati: Barchasi</option>
+              <option value="Yangidek">Yangidek</option>
+              <option value="Juda yaxshi">Juda yaxshi</option>
+              <option value="O'qilgan">O'qilgan</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Katta va to'liq kenglikdagi qidiruv maydoni -->
+        <div class="w-full flex items-center border-2 border-[#D7D9E0] focus-within:border-uzum-purple rounded-2xl overflow-hidden bg-white h-12 sm:h-14 shadow-sm transition-colors">
+          <div class="pl-4 sm:pl-5 text-uzum-purple flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"></path>
+            </svg>
+          </div>
+          <input
+            id="search-input"
+            type="text"
+            oninput="handleSearch()"
+            placeholder="Kitob nomi, muallif, janr yoki shaharni izlash..."
+            class="w-full px-3 sm:px-4 text-sm sm:text-base text-uzum-dark placeholder-uzum-muted focus:outline-none bg-transparent"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            onclick="clearSearchInput()"
+            class="hidden px-3 text-uzum-muted hover:text-uzum-dark text-sm font-bold"
+            aria-label="Qidiruvni tozalash"
+          >
+            ✕
+          </button>
+          <button type="button" onclick="handleSearch()" class="h-full px-5 sm:px-8 bg-uzum-purple hover:bg-uzum-purpleHover text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors shrink-0" aria-label="Qidirish">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"></path>
+            </svg>
+            <span class="hidden sm:inline">Izlash</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Uzum Market uslubidagi kitoblar setkasi -->
+      <div id="books-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Kitob kartochkalari JS orqali yaratiladi -->
+      </div>
+
+      <!-- Qidiruv natijasi topilmaganda -->
+      <div id="empty-state" class="hidden text-center py-16 bg-uzum-surface rounded-3xl">
+        <div class="text-4xl mb-3">📚</div>
+        <h3 class="text-lg font-bold text-uzum-dark">Hech qanday kitob topilmadi</h3>
+        <p class="text-xs sm:text-sm text-uzum-gray mt-1">Qidiruv so'zini o'zgartiring yoki filtrlarni tozalang</p>
+        <button type="button" onclick="resetFilters()" class="mt-4 px-5 py-2.5 rounded-xl bg-uzum-purple text-white text-xs sm:text-sm font-semibold hover:bg-uzum-purpleHover transition-colors">
+          Barcha kitoblarni ko'rish
+        </button>
+      </div>
+
+      <!-- Xayriya aksiyasi banner bloki -->
+      <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#7000FF] via-[#8B2CFF] to-[#5200B8] p-5 sm:p-7 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-xl">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-uzum-yellow text-uzum-dark text-xs font-extrabold">
+            BookSwap Xayriya
+          </span>
+          <h2 class="text-lg sm:text-2xl font-extrabold">
+            Maktab kutubxonalariga kitob ulashing!
+          </h2>
+          <p class="text-xs sm:text-sm text-white/85">
+            Uyingizda o'qib bo'lingan kitoblarni hududiy maktablar va talabalar o'quv zallariga sovg'a qiling.
+          </p>
+        </div>
+        <button type="button" onclick="switchView('charity')" class="px-5 py-3 rounded-xl bg-white text-uzum-purple hover:bg-uzum-purpleLight font-bold text-xs sm:text-sm shrink-0 transition-colors shadow-sm">
+          Xayriya aksiyalarini ko'rish
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2-BO'LIM: SARALANGAN KITOBLAR ==================== -->
+    <section id="view-favorites" class="hidden space-y-5">
+      <div class="flex items-center justify-between border-b border-uzum-border pb-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-uzum-dark">Saralangan kitoblar</h2>
+          <p class="text-xs sm:text-sm text-uzum-gray mt-0.5">Siz yoqtirgan va almashmoqchi bo'lgan kitoblar ro'yxati</p>
+        </div>
+        <button type="button" onclick="switchView('home')" class="text-xs sm:text-sm font-semibold text-uzum-purple hover:underline">
+          ← Bosh sahifaga
+        </button>
+      </div>
+
+      <div id="favorites-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Saralangan kitoblar -->
+      </div>
+
+      <div id="favorites-empty" class="hidden text-center py-16 bg-uzum-surface rounded-3xl">
+        <div class="text-4xl mb-3">💜</div>
+        <h3 class="text-lg font-bold text-uzum-dark">Saralanganlar ro'yxati bo'sh</h3>
+        <p class="text-xs sm:text-sm text-uzum-gray mt-1">Yoqqan kitoblaringizdagi yurakcha belgisini bosing</p>
+        <button type="button" onclick="switchView('home')" class="mt-4 px-5 py-2.5 rounded-xl bg-uzum-purple text-white text-xs sm:text-sm font-semibold">
+          Kitoblarni ko'rish
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3-BO'LIM: XAYRIYA AKSIYALARI ==================== -->
+    <section id="view-charity" class="hidden space-y-6">
+      <div class="rounded-3xl bg-uzum-purpleLight border border-uzum-purpleTint p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <span class="inline-block px-3 py-1 rounded-lg bg-uzum-purple text-white text-xs font-bold">
+            ❤️ BookSwap Xayriya Harakati
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-uzum-dark">
+            Bilim ulashing — kelajakka hissa qo'shing
+          </h2>
+          <p class="text-sm text-uzum-gray leading-relaxed">
+            BookSwap orqali qishloq maktablari, talabalar yotoqxonalari va mahalla kutubxonalari uchun kitob yig'ish aksiyalarida ishtirok eting.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-uzum-border w-full md:w-auto shrink-0">
+          <div class="text-xs font-medium text-uzum-muted">Sizning hissangiz</div>
+          <div id="user-charity-total" class="text-2xl font-extrabold text-uzum-purple mt-0.5">1 ta kitob</div>
+          <div class="text-xs font-semibold text-emerald-600 mt-1">✓ Faol xayriyachi</div>
+        </div>
+      </div>
+
+      <div id="charity-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Xayriya loyihalari kartochkalari -->
+      </div>
+    </section>
+
+    <!-- ==================== 4-BO'LIM: ALMASHISHLAR VA MENING JAVONIM ==================== -->
+    <section id="view-swaps" class="hidden space-y-8">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-uzum-dark">Almashish so'rovlari</h2>
+            <p class="text-xs sm:text-sm text-uzum-gray">Kelgan va yuborilgan kitob almashish takliflari</p>
+          </div>
+          <button type="button" onclick="openListModal()" class="px-4 py-2 rounded-xl bg-uzum-purple text-white text-xs sm:text-sm font-semibold hover:bg-uzum-purpleHover">
+            + Kitob qo'shish
+          </button>
+        </div>
+
+        <div id="swaps-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Almashish so'rovlari -->
+        </div>
+      </div>
+
+      <div class="space-y-4 pt-6 border-t border-uzum-border">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold text-uzum-dark">Mening javonim (Almashishga tayyor)</h3>
+          <p class="text-xs sm:text-sm text-uzum-gray">Boshqa kitobxonlarga taklif qilishingiz mumkin bo'lgan kitoblaringiz</p>
+        </div>
+        <div id="my-shelf-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- Foydalanuvchi kitoblari -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5-BO'LIM: PROFIL OCHISH VA MENING PROFILIM ==================== -->
+    <section id="view-profile" class="hidden space-y-6">
+      <!-- Server ulanish holati paneli -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-uzum-border rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span id="profile-server-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="profile-server-text" class="text-xs sm:text-sm font-bold text-emerald-700">🟢 Serverga ulangan • Ma'lumotlar doimiy saqlanadi</span>
+        </div>
+        <button type="button" onclick="switchView('home')" class="text-xs sm:text-sm font-semibold text-uzum-purple hover:underline">
+          ← Bosh sahifaga qaytish
+        </button>
+      </div>
+
+      <!-- 1-HOLAT: PROFIL OCHISH / KIRISH FORMASI -->
+      <div id="profile-auth-wrapper" class="max-w-xl mx-auto bg-white border border-uzum-border rounded-3xl p-5 sm:p-8 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-uzum-border pb-4">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-md bg-uzum-yellow text-uzum-dark text-xs font-extrabold">BookSwap ID</span>
+            <h2 id="auth-form-title" class="text-xl sm:text-2xl font-extrabold text-uzum-dark mt-1.5">Profil ochish</h2>
+            <p id="auth-form-subtitle" class="text-xs sm:text-sm text-uzum-gray mt-0.5">Ma'lumotlaringiz serverda saqlanadi va qayta kirganda o'chib ketmaydi</p>
+          </div>
+          <div class="flex bg-uzum-surface p-1 rounded-xl text-xs font-bold shrink-0">
+            <button type="button" id="tab-register-btn" onclick="setAuthMode('register')" class="px-3 py-1.5 rounded-lg bg-white text-uzum-purple shadow-sm transition-all">Ro'yxatdan o'tish</button>
+            <button type="button" id="tab-login-btn" onclick="setAuthMode('login')" class="px-3 py-1.5 rounded-lg text-uzum-gray hover:text-uzum-dark transition-all">Kirish</button>
+          </div>
+        </div>
+
+        <!-- Telegram avtomatik aniqlash banneri -->
+        <div id="tg-autofill-banner" class="hidden p-3.5 rounded-2xl bg-uzum-purpleLight border border-uzum-purpleTint flex items-center justify-between gap-3">
+          <div class="text-xs text-uzum-dark">
+            <span class="font-bold text-uzum-purple">Telegram hisobingiz aniqlandi!</span>
+            <div id="tg-detected-info" class="text-uzum-gray mt-0.5">Ism va username maydonlariga joylashtirildi.</div>
+          </div>
+          <button type="button" onclick="applyTelegramAutofill()" class="px-3 py-1.5 rounded-xl bg-uzum-purple text-white text-xs font-bold shrink-0">
+            To'ldirish
+          </button>
+        </div>
+
+        <!-- Ro'yxatdan o'tish formasi -->
+        <form id="profile-register-form" onsubmit="handleRegisterProfile(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Ism va familiya *</label>
+            <input id="reg-fullname" type="text" required placeholder="Masalan: Jasur Karimov" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-uzum-dark mb-1">Telefon raqam *</label>
+              <input id="reg-phone" type="tel" required placeholder="+998 90 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-uzum-dark mb-1">Telegram username *</label>
+              <input id="reg-telegram" type="text" required placeholder="@username" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-uzum-dark mb-1">Shahar / Hudud *</label>
+              <select id="reg-city" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+                <option value="Urganch">Urganch</option>
+                <option value="Toshkent">Toshkent</option>
+                <option value="Samarqand">Samarqand</option>
+                <option value="Buxoro">Buxoro</option>
+                <option value="Xiva">Xiva</option>
+                <option value="Nukus">Nukus</option>
+                <option value="Farg'ona">Farg'ona</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-uzum-dark mb-1">Email (hisobga kirish uchun) *</label>
+              <input id="reg-email" type="email" required placeholder="kitobxon@mail.uz" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Parol (kamida 4 ta belgi) *</label>
+            <input id="reg-password" type="password" minlength="4" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">O'zingiz va sevimli janrlaringiz haqida qisqa bio</label>
+            <textarea id="reg-bio" rows="2" placeholder="Masalan: Badiiy adabiyot va psixologiya kitoblarini o'qishni yaxshi ko'raman." class="w-full px-3.5 py-2 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple"></textarea>
+          </div>
+
+          <button type="submit" id="reg-submit-btn" class="w-full py-3 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-bold shadow-sm transition-colors">
+            Profil ochish va serverda saqlash
+          </button>
+        </form>
+
+        <!-- Mavjud hisobga kirish formasi -->
+        <form id="profile-login-form" onsubmit="handleLoginProfile(event)" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Email manzilingiz *</label>
+            <input id="login-email" type="email" required placeholder="kitobxon@mail.uz" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Parolingiz *</label>
+            <input id="login-password" type="password" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+          <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-bold shadow-sm transition-colors">
+            Hisobga kirish
+          </button>
+        </form>
+      </div>
+
+      <!-- 2-HOLAT: MENING PROFILIM DASHBOARDI -->
+      <div id="profile-dashboard-wrapper" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Chap ustun: Avatar, Statistika va Chiqish -->
+          <div class="bg-white border border-uzum-border rounded-3xl p-6 space-y-5 h-fit shadow-sm">
+            <div class="flex items-center gap-4">
+              <div id="dash-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#7000FF] to-[#4A00B8] text-white text-2xl font-extrabold flex items-center justify-center shrink-0 shadow-md">
+                BS
+              </div>
+              <div class="min-w-0">
+                <span class="px-2 py-0.5 rounded bg-uzum-yellow text-uzum-dark text-[10px] font-extrabold">Tasdiqlangan kitobxon</span>
+                <h3 id="dash-name" class="text-lg font-extrabold text-uzum-dark truncate mt-1">Foydalanuvchi</h3>
+                <p id="dash-meta" class="text-xs text-uzum-gray truncate">@username • Urganch</p>
+              </div>
+            </div>
+
+            <div class="text-xs text-uzum-gray space-y-1 bg-uzum-surface p-3.5 rounded-2xl">
+              <div><strong class="text-uzum-dark">Telefon:</strong> <span id="dash-phone">+998</span></div>
+              <div><strong class="text-uzum-dark">Email:</strong> <span id="dash-email">user@mail.uz</span></div>
+              <div class="pt-1 text-uzum-dark leading-relaxed" id="dash-bio">Kitobxon bio ma'lumoti</div>
+            </div>
+
+            <!-- Statistika kartochkalari -->
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-uzum-purpleLight rounded-2xl p-3">
+                <div id="stat-my-books" class="text-lg font-extrabold text-uzum-purple">0</div>
+                <div class="text-[11px] font-medium text-uzum-gray">Kitoblarim</div>
+              </div>
+              <div class="bg-uzum-surface rounded-2xl p-3">
+                <div id="stat-my-swaps" class="text-lg font-extrabold text-uzum-dark">0</div>
+                <div class="text-[11px] font-medium text-uzum-gray">Almashishlar</div>
+              </div>
+              <div class="bg-uzum-surface rounded-2xl p-3">
+                <div id="stat-my-favs" class="text-lg font-extrabold text-uzum-dark">0</div>
+                <div class="text-[11px] font-medium text-uzum-gray">Saralangan</div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-uzum-border space-y-2">
+              <button type="button" onclick="openListModal()" class="w-full py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-xs font-bold transition-colors">
+                + Yangi kitob joylashtirish
+              </button>
+              <button type="button" onclick="handleLogoutProfile()" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition-colors">
+                Hisobdan chiqish / Boshqa hisobga kirish
+              </button>
+            </div>
+          </div>
+
+          <!-- O'ng ustun: Ma'lumotlarni tahrirlash va Mening kitoblarim -->
+          <div class="lg:col-span-2 space-y-6">
+            <!-- Ma'lumotlarni tahrirlash formasi -->
+            <div class="bg-white border border-uzum-border rounded-3xl p-5 sm:p-6 shadow-sm">
+              <h3 class="text-base sm:text-lg font-extrabold text-uzum-dark mb-4">Profil ma'lumotlarini tahrirlash</h3>
+              <form onsubmit="handleUpdateProfile(event)" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-uzum-dark mb-1">Ism va familiya *</label>
+                    <input id="edit-fullname" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-uzum-dark mb-1">Telefon raqam *</label>
+                    <input id="edit-phone" type="tel" required class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-uzum-dark mb-1">Telegram username *</label>
+                    <input id="edit-telegram" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-uzum-dark mb-1">Shahar *</label>
+                    <select id="edit-city" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+                      <option value="Urganch">Urganch</option>
+                      <option value="Toshkent">Toshkent</option>
+                      <option value="Samarqand">Samarqand</option>
+                      <option value="Buxoro">Buxoro</option>
+                      <option value="Xiva">Xiva</option>
+                      <option value="Nukus">Nukus</option>
+                      <option value="Farg'ona">Farg'ona</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-uzum-dark mb-1">Qisqa bio</label>
+                  <textarea id="edit-bio" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple"></textarea>
+                </div>
+
+                <div class="flex justify-end">
+                  <button type="submit" id="save-profile-btn" class="px-6 py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-xs sm:text-sm font-bold transition-colors">
+                    Ma'lumotlarni saqlash
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Foydalanuvchining serverga joylagan kitoblari -->
+            <div class="bg-white border border-uzum-border rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-base sm:text-lg font-extrabold text-uzum-dark">Mening kitoblarim (Serverda)</h3>
+                  <p class="text-xs text-uzum-gray">Siz joylashtirgan barcha kitoblar serverda saqlanadi</p>
+                </div>
+                <button type="button" onclick="openListModal()" class="px-3.5 py-2 rounded-xl bg-uzum-purpleLight text-uzum-purple text-xs font-bold hover:bg-uzum-purpleTint">
+                  + Kitob qo'shish
+                </button>
+              </div>
+
+              <div id="profile-my-books-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Serverga saqlangan foydalanuvchi kitoblari -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBIL PASTKI NAVIGATSIYA (NETLIFY YORLIG'IDAN YUQORIDA) ==================== -->
+  <nav class="md:hidden fixed bottom-11 inset-x-2.5 z-40 bg-white/95 backdrop-blur-md border border-uzum-border rounded-2xl shadow-[0_6px_24px_rgba(31,32,38,0.10)] px-1 py-1.5 grid grid-cols-5 items-center">
+    <button type="button" id="mob-home" onclick="switchView('home')" class="flex flex-col items-center justify-center py-1 text-uzum-purple font-semibold text-[10px] gap-1">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+      </svg>
+      <span>Bosh sahifa</span>
+    </button>
+
+    <button type="button" id="mob-charity" onclick="switchView('charity')" class="flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path>
+      </svg>
+      <span>Xayriya</span>
+    </button>
+
+    <!-- Almashish bo'limi va uning tepasida dumaloq '+' (Kitob qo'shish) tugmasi -->
+    <div class="relative flex flex-col items-center justify-center">
+      <button
+        type="button"
+        onclick="openListModal()"
+        aria-label="Kitob qo'shish"
+        class="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-uzum-purple hover:bg-uzum-purpleHover text-white shadow-[0_6px_20px_rgba(112,0,255,0.42)] ring-4 ring-white flex items-center justify-center active:scale-90 transition-transform"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"></path>
+        </svg>
+      </button>
+
+      <button type="button" id="mob-swaps" onclick="switchView('swaps')" class="w-full flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1 relative">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+          </svg>
+          <span id="mob-swap-badge" class="absolute -top-1 -right-2.5 px-1.5 rounded-full bg-uzum-purple text-white text-[9px] font-bold">0</span>
+        </div>
+        <span>Almashish</span>
+      </button>
+    </div>
+
+    <button type="button" id="mob-favorites" onclick="switchView('favorites')" class="flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1 relative">
+      <div class="relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+        </svg>
+        <span id="mob-fav-badge" class="absolute -top-1 -right-2.5 px-1.5 rounded-full bg-uzum-purple text-white text-[9px] font-bold">2</span>
+      </div>
+      <span>Saralangan</span>
+    </button>
+
+    <button type="button" id="mob-profile" onclick="openProfileSection()" class="flex flex-col items-center justify-center py-1 text-uzum-gray font-medium text-[10px] gap-1">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+      </svg>
+      <span>Profil</span>
+    </button>
+  </nav>
+
+  <!-- ==================== DESKTOP FOOTER ==================== -->
+  <footer class="hidden md:block bg-white border-t border-uzum-border mt-16">
+    <div class="max-w-[1240px] mx-auto px-4 py-10 grid grid-cols-4 gap-8 text-sm">
+      <div>
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-7 h-7 rounded-full bg-uzum-purple text-white flex items-center justify-center text-xs font-bold">B</div>
+          <span class="text-lg font-extrabold text-uzum-purple">BookSwap</span>
+        </div>
+        <p class="text-xs text-uzum-gray leading-relaxed">
+          O'zbekistondagi kitobxonlar uchun zamonaviy kitob almashish va xayriya platformasi.
+        </p>
+      </div>
+      <div>
+        <h4 class="font-bold text-uzum-dark mb-3">Platforma haqida</h4>
+        <ul class="space-y-2 text-xs text-uzum-gray">
+          <li><button type="button" onclick="switchView('home')" class="hover:text-uzum-purple">Kitoblar katalogi</button></li>
+          <li><button type="button" onclick="switchView('charity')" class="hover:text-uzum-purple">Xayriya loyihalari</button></li>
+          <li><button type="button" onclick="switchView('swaps')" class="hover:text-uzum-purple">Almashish qoidalari</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-uzum-dark mb-3">Foydalanuvchilarga</h4>
+        <ul class="space-y-2 text-xs text-uzum-gray">
+          <li><button type="button" onclick="openProfileSection()" class="hover:text-uzum-purple">Profil ochish / Mening profilim</button></li>
+          <li><button type="button" onclick="openListModal()" class="hover:text-uzum-purple">Kitob joylashtirish</button></li>
+          <li><button type="button" onclick="switchView('favorites')" class="hover:text-uzum-purple">Saralangan kitoblar</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-uzum-dark mb-3">BookSwap hamjamiyati</h4>
+        <p class="text-xs text-uzum-gray mb-3">Har bir kitobga ikkinchi hayot bering!</p>
+        <span class="inline-block px-3 py-1.5 rounded-xl bg-uzum-purpleLight text-uzum-purple text-xs font-bold">
+          100% Bepul almashish
+        </span>
+      </div>
+    </div>
+    <div class="border-t border-uzum-border pb-12">
+      <div class="max-w-[1240px] mx-auto px-4 py-4 flex items-center justify-between text-xs text-uzum-muted">
+        <span>«2026© BookSwap. Barcha huquqlar himoyalangan»</span>
+        <span>O'zbekiston bo'ylab kitob almashish tarmog'i</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL 1: KITOB TAFSILOTLARI ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold transition-colors">
+        ✕
+      </button>
+      <div id="detail-modal-body">
+        <!-- JS orqali to'ldiriladi -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ALMASHISH TAKLIF QILISH ==================== -->
+  <div id="swap-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+      <button type="button" onclick="closeSwapModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold">
+        ✕
+      </button>
+
+      <span class="px-2.5 py-0.5 rounded-md bg-uzum-purpleLight text-uzum-purple text-xs font-bold">BookSwap Taklif</span>
+      <h3 class="text-lg font-extrabold text-uzum-dark mt-2">Kitob almashishni taklif qilish</h3>
+
+      <div id="swap-target-box" class="mt-4 p-3 rounded-2xl bg-uzum-surface flex items-center gap-3">
+        <!-- Tanlangan kitob haqida ma'lumot -->
+      </div>
+
+      <form onsubmit="submitSwap(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1.5">Evaziga qaysi kitobingizni taklif qilasiz?</label>
+          <select id="offer-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+            <!-- Mening javonimdagi kitoblar -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1.5">Kitob egasiga xabar (ixtiyoriy):</label>
+          <textarea id="swap-note" rows="2" placeholder="Assalomu alaykum! BookSwap orqali kitob almashsak bo'ladimi?" class="w-full px-3.5 py-2 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSwapModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-uzum-gray hover:bg-uzum-surface">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-semibold shadow-sm transition-colors">
+            Taklif yuborish
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: YANGI KITOB QO'SHISH ==================== -->
+  <div id="list-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="closeListModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold">
+        ✕
+      </button>
+
+      <span class="px-2.5 py-0.5 rounded-md bg-uzum-yellow text-uzum-dark text-xs font-extrabold">Yangi e'lon</span>
+      <h3 class="text-lg font-extrabold text-uzum-dark mt-2">BookSwap'ga kitob qo'shish</h3>
+      <p class="text-xs text-uzum-gray mt-0.5">O'qib bo'lgan kitobingizni joylashtiring — ma'lumot serverda saqlanadi</p>
+
+      <form onsubmit="submitNewBook(event)" class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1">Kitob nomi *</label>
+          <input id="input-title" type="text" required placeholder="Masalan: O'tkan kunlar" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Muallif *</label>
+            <input id="input-author" type="text" required placeholder="Abdulla Qodiriy" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Janr *</label>
+            <select id="input-category" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+              <option value="Badiiy adabiyot">Badiiy adabiyot</option>
+              <option value="Fantastika">Fantastika</option>
+              <option value="Shaxsiy rivojlanish">Shaxsiy rivojlanish</option>
+              <option value="Biznes">Biznes</option>
+              <option value="IT va dasturlash">IT va dasturlash</option>
+              <option value="Bolalar adabiyoti">Bolalar adabiyoti</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Kitob holati *</label>
+            <select id="input-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm bg-white focus:outline-none focus:border-uzum-purple">
+              <option value="Yangidek">Yangidek</option>
+              <option value="Juda yaxshi">Juda yaxshi</option>
+              <option value="O'qilgan">O'qilgan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-uzum-dark mb-1">Hudud / Tuman *</label>
+            <input id="input-location" type="text" required value="Urganch, Markaz" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-uzum-dark mb-1">Qanday kitobga almashtirasiz?</label>
+          <input id="input-wishlist" type="text" placeholder="Masalan: Detektiv, Fantastika yoki har qanday janr" class="w-full px-3.5 py-2.5 rounded-xl border border-uzum-border text-sm focus:outline-none focus:border-uzum-purple" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeListModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-uzum-gray hover:bg-uzum-surface">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-semibold shadow-sm">
+            E'lonni joylash
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: ILOVANI TELEFON VA WINDOWSGA O'RNATISH ==================== -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button type="button" onclick="closeInstallModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-uzum-surface hover:bg-uzum-border flex items-center justify-center text-uzum-dark text-sm font-bold">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-uzum-purple text-white flex items-center justify-center text-xl font-extrabold shadow-md">
+          B
+        </div>
+        <div>
+          <span class="px-2 py-0.5 rounded bg-uzum-yellow text-uzum-dark text-[11px] font-extrabold">Rasmiy ilova</span>
+          <h3 class="text-lg font-extrabold text-uzum-dark mt-0.5">BookSwap ilovasini o'rnatish</h3>
+        </div>
+      </div>
+
+      <p class="text-xs text-uzum-gray mt-3 leading-relaxed">
+        BookSwap'ni telefon yoki Windows kompyuteringizga alohida ilova sifatida o'rnating — brauzer ramkasisiz, tezkor va asosiy ekrandan 1 bosishda ochiladi.
+      </p>
+
+      <div id="tg-install-notice" class="hidden mt-3 p-3 rounded-2xl bg-uzum-purpleLight border border-uzum-purpleTint text-xs text-uzum-dark leading-relaxed">
+        <strong class="text-uzum-purple">ℹ️ Telegram ichida ochilgan:</strong> Telegram'ning yuqoridagi <strong>⋮</strong> menyusida «Bosh ekranga qo'shish» chiqmaydi. Buning uchun pastdagi <strong>«Hozir ilova sifatida o'rnatish»</strong> tugmasini bosing yoki <strong>Chrome / Safari</strong> brauzerida oching.
+      </div>
+
+      <button type="button" id="native-install-btn" onclick="triggerInstallPrompt()" class="mt-4 w-full py-3 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2">
+        <span>📲</span>
+        <span>Hozir ilova sifatida o'rnatish</span>
+      </button>
+
+      <div class="mt-2.5 grid grid-cols-2 gap-2">
+        <button type="button" onclick="openInExternalBrowser()" class="py-2.5 px-3 rounded-xl bg-uzum-surface hover:bg-uzum-border text-uzum-dark text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+          <span>🌐</span>
+          <span>Brauzerda ochish</span>
+        </button>
+        <button type="button" onclick="copyAppLink()" class="py-2.5 px-3 rounded-xl bg-uzum-surface hover:bg-uzum-border text-uzum-dark text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+          <span>📋</span>
+          <span>Havolani nusxalash</span>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-2.5 text-xs">
+        <div class="p-3 rounded-2xl bg-uzum-surface">
+          <div class="font-bold text-uzum-dark">🤖 Android telefon (Chrome)</div>
+          <p class="text-uzum-gray mt-1">Yuqori o'ng burchakdagi <strong>⋮</strong> menyuni bosing va <strong>«Ilovani o'rnatish»</strong> yoki <strong>«Bosh ekranga qo'shish»</strong> tugmasini tanlang.</p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-uzum-surface">
+          <div class="font-bold text-uzum-dark">🍎 iPhone / iOS (Safari)</div>
+          <p class="text-uzum-gray mt-1">Pastki paneldagi <strong>Ulashish (Share)</strong> tugmasini bosing va <strong>«Asosiy ekranga qo'shish»</strong> (Add to Home Screen) bandini tanlang.</p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-uzum-surface">
+          <div class="font-bold text-uzum-dark">💻 Windows kompyuter (Chrome / Edge)</div>
+          <p class="text-uzum-gray mt-1">Manzil satrining o'ng tomonidagi <strong>O'rnatish (Install)</strong> belgisini bosing — ish stolida BookSwap yorlig'i paydo bo'ladi.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bildirishnoma (Toast) konteyneri -->
+  <div id="toast-box" class="fixed bottom-28 md:bottom-14 right-4 left-4 md:left-auto z-50 flex flex-col gap-2 md:max-w-sm pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT MANTIQI ==================== -->
+  <script>
+    // ==================== BULUTLI SERVER SOZLAMALARI (FIREBASE REALTIME DB) ====================
+    const APP_PUBLIC_URL = "https://bookswapuzcom.netlify.app";
+    const FIREBASE_DB_URL = "https://bookswap-76694-default-rtdb.europe-west1.firebasedatabase.app";
+
+    const CATEGORIES = [
+      'Barchasi',
+      'Badiiy adabiyot',
+      'Fantastika',
+      'Shaxsiy rivojlanish',
+      'Biznes',
+      'IT va dasturlash',
+      'Bolalar adabiyoti'
+    ];
+
+    const HERO_SLIDES = [
+      {
+        badge: "BookSwap Marketpleys",
+        title: "O'qib bo'lgan kitoblaringizni yangilariga bepul almashtiring!",
+        desc: "Urganch va O'zbekistonning barcha shaharlaridagi kitobxonlar bilan oson almashuv.",
+        btnText: "Kitoblarni ko'rish",
+        action: "scrollToBooks",
+        bgClass: "from-[#7000FF] via-[#6200EA] to-[#3B0099]"
+      },
+      {
+        badge: "Xayriya Aksiyasi",
+        title: "Maktab kutubxonalari uchun 1000 ta kitob yig'amiz!",
+        desc: "Uyingizdagi kitoblarni hadya qiling va minglab o'quvchilarga ziyo ulashing.",
+        btnText: "Xayriyaga qo'shilish",
+        action: "charity",
+        bgClass: "from-[#4A00E0] via-[#7000FF] to-[#9D4EDD]"
+      },
+      {
+        badge: "Yangi imkoniyat",
+        title: "Shaxsiy javoningizni yarating va tezkor takliflar oling",
+        desc: "1 daqiqada kitob e'lonini joylang va o'zingiz qidirgan asarni toping.",
+        btnText: "+ Kitob joylashtirish",
+        action: "listModal",
+        bgClass: "from-[#2B0A59] via-[#5A189A] to-[#7000FF]"
+      }
+    ];
+
+    const COVER_STYLES = [
+      { bg: "from-[#7000FF] to-[#3D0099]", accent: "#FFFF00" },
+      { bg: "from-[#0F172A] to-[#334155]", accent: "#38BDF8" },
+      { bg: "from-[#065F46] to-[#047857]", accent: "#FDE047" },
+      { bg: "from-[#9A3412] to-[#C2410C]", accent: "#FFEDD5" },
+      { bg: "from-[#4C1D95] to-[#6D28D9]", accent: "#F5D0FE" },
+      { bg: "from-[#1E3A8A] to-[#1D4ED8]", accent: "#FEF08A" }
+    ];
+
+    const DEFAULT_BOOKS = [
+      {
+        id: "seed_1",
+        title: "Atom odatlar (Atomic Habits)",
+        author: "Jeyms Klir",
+        category: "Shaxsiy rivojlanish",
+        condition: "Yangidek",
+        rating: "5.0",
+        reviews: 34,
+        owner: "Malika R.",
+        owner_tg_id: 0,
+        owner_username: "@malika_reads",
+        owner_phone: "+998 90 123 45 67",
+        location: "Urganch, Al-Xorazmiy ko'chasi",
+        wishlist: "Psixologiya yoki badiiy kitoblar",
+        badgeText: "Top kitob",
+        coverIdx: 3,
+        liked: true
+      },
+      {
+        id: "seed_2",
+        title: "O'tkan kunlar",
+        author: "Abdulla Qodiriy",
+        category: "Badiiy adabiyot",
+        condition: "Juda yaxshi",
+        rating: "4.9",
+        reviews: 52,
+        owner: "Jasur K.",
+        owner_tg_id: 0,
+        owner_username: "@jasur_book",
+        owner_phone: "+998 91 234 56 78",
+        location: "Urganch, Yoshlik shaharchasi",
+        wishlist: "Tarixiy romanlar",
+        badgeText: "Klassika",
+        coverIdx: 0,
+        liked: false
+      },
+      {
+        id: "seed_3",
+        title: "Dune (Dyuna)",
+        author: "Frenk Gerbert",
+        category: "Fantastika",
+        condition: "Yangidek",
+        rating: "4.9",
+        reviews: 19,
+        owner: "Sardor B.",
+        owner_tg_id: 0,
+        owner_username: "@sardor_sci",
+        owner_phone: "+998 93 345 67 89",
+        location: "Urganch, Markaz",
+        wishlist: "Ilmiy fantastika yoki fentezi",
+        badgeText: "Almashish",
+        coverIdx: 1,
+        liked: true
+      },
+      {
+        id: "seed_4",
+        title: "Sapiens: Insoniyatning qisqacha tarixi",
+        author: "Yuval Noy Xarari",
+        category: "Biznes",
+        condition: "Juda yaxshi",
+        rating: "4.8",
+        reviews: 41,
+        owner: "Nilufar T.",
+        owner_tg_id: 0,
+        owner_username: "@nilufar_t",
+        owner_phone: "+998 94 456 78 90",
+        location: "Xiva, Ichan-Qal'a yonida",
+        wishlist: "Falsafa yoki jahon tarixi",
+        badgeText: "Tavsiya",
+        coverIdx: 2,
+        liked: false
+      },
+      {
+        id: "seed_5",
+        title: "Clean Code (Toza kod)",
+        author: "Robert Martin",
+        category: "IT va dasturlash",
+        condition: "Yangidek",
+        rating: "5.0",
+        reviews: 27,
+        owner: "Azizbek M.",
+        owner_tg_id: 0,
+        owner_username: "@aziz_dev",
+        owner_phone: "+998 95 567 89 01",
+        location: "Urganch, IT Park",
+        wishlist: "Algoritmlar yoki System Design",
+        badgeText: "IT kitob",
+        coverIdx: 5,
+        liked: false
+      },
+      {
+        id: "seed_6",
+        title: "Sariq devni minib",
+        author: "Xudoyberdi To'xtaboyev",
+        category: "Bolalar adabiyoti",
+        condition: "Yangidek",
+        rating: "4.9",
+        reviews: 23,
+        owner: "Madina S.",
+        owner_tg_id: 0,
+        owner_username: "@madina_s",
+        owner_phone: "+998 97 678 90 12",
+        location: "Urganch, 4-mavze",
+        wishlist: "Zamonaviy jahon adabiyoti",
+        badgeText: "Yangi e'lon",
+        coverIdx: 4,
+        liked: false
+      }
+    ];
+
+    const DEFAULT_SHELF = [
+      {
+        id: "shelf_1",
+        title: "Alkimyogar",
+        author: "Paulo Koelo",
+        condition: "Yangidek",
+        coverIdx: 0
+      },
+      {
+        id: "shelf_2",
+        title: "1984",
+        author: "Jorj Oruell",
+        condition: "Juda yaxshi",
+        coverIdx: 1
+      }
+    ];
+
+    const DEFAULT_CHARITY = [
+      {
+        id: 1,
+        title: "Urganch maktab kutubxonalari uchun kitob yig'imi",
+        org: "Xorazm Yoshlar Kutubxonasi",
+        collected: 142,
+        target: 300,
+        desc: "Chekka hududlardagi maktab o'quvchilari uchun badiiy va ilmiy-ommabop adabiyotlar to'planmoqda."
+      },
+      {
+        id: 2,
+        title: "Bolalar uyi uchun ertak va rasmli kitoblar",
+        org: "Mehr-Saxovat Jamg'armasi",
+        collected: 85,
+        target: 150,
+        desc: "Kichik yoshdagi bolajonlar uchun rangli ertak kitoblari va ensiklopediyalar aksiyasi."
+      },
+      {
+        id: 3,
+        title: "Talabalar yotoqxonasi ochiq kutubxonasi",
+        org: "UrDU Kitobxonlar Klubi",
+        collected: 210,
+        target: 250,
+        desc: "Talabalar bo'sh vaqtlarida bepul mutolaa qilishlari uchun zamonaviy kitob burchagi tashkil etilmoqda."
+      }
+    ];
+
+    let books = [];
+    let myShelf = [];
+    let swapRequests = [];
+    let charityProjects = [];
+    let charityCount = 1;
+    let selectedCity = 'Urganch';
+    let usersDB = [];
+    let currentUser = null;
+
+    let currentCategory = 'Barchasi';
+    let currentSlide = 0;
+    let activeSwapTargetId = null;
+    let activeSwapSubTab = 'incoming';
+    let slideInterval = null;
+    let cloudPollInterval = null;
+    let deferredInstallPrompt = null;
+    let detectedTgUser = null;
+    let likedIdsSet = new Set(["seed_1", "seed_3"]);
+
+    function isCloudEnabled() {
+      return Boolean(FIREBASE_DB_URL && FIREBASE_DB_URL.trim().startsWith("http"));
+    }
+
+    function getCleanDbUrl() {
+      return FIREBASE_DB_URL.trim().replace(/\/+$/, "");
+    }
+
+    function getActiveTelegramId() {
+      if (detectedTgUser && detectedTgUser.id) return Number(detectedTgUser.id);
+      if (currentUser && currentUser.tg_id) return Number(currentUser.tg_id);
+      return 0;
+    }
+
+    /* ==================== XAVFSIZLIK YORDAMCHILARI ==================== */
+    // Bulutdan kelgan har qanday matnni HTML'ga qo'yishdan oldin tozalash (XSS himoyasi)
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // onclick ichida ishlatiladigan ID'lar faqat xavfsiz belgilardan iborat bo'lishi shart
+    function safeId(value) {
+      return String(value == null ? '' : value).replace(/[^a-zA-Z0-9_-]/g, '');
+    }
+
+    function tgLink(username) {
+      const clean = String(username || '').replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, '');
+      return clean ? `https://t.me/${clean}` : '';
+    }
+
+    // Har bir qurilma uchun doimiy ID: mehmon foydalanuvchilar ham o'z e'lon va so'rovlarini ajrata oladi
+    const DEVICE_ID = (() => {
+      try {
+        let id = localStorage.getItem('bookswap_device_id');
+        if (!id) {
+          id = 'dev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem('bookswap_device_id', id);
+        }
+        return id;
+      } catch (e) {
+        return 'dev_temp';
+      }
+    })();
+
+    async function hashPassword(email, password) {
+      const raw = `bookswap:${String(email).toLowerCase()}:${password}`;
+      try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        return 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {
+        return 'plain:' + raw;
+      }
+    }
+
+    // Bulutga faqat ommaviy ma'lumot yuboriladi — parol va email hech qachon chiqmaydi
+    function publicProfile(user) {
+      if (!user) return null;
+      const { password, passwordHash, email, ...rest } = user;
+      return rest;
+    }
+
+    function isMyBook(book) {
+      if (!book) return false;
+      const myTgId = getActiveTelegramId();
+      return (currentUser && book.ownerId && book.ownerId === currentUser.id) ||
+        (myTgId && Number(book.owner_tg_id) === myTgId) ||
+        (book.owner_device && book.owner_device === DEVICE_ID);
+    }
+
+    function getMySwaps() {
+      const myTgId = getActiveTelegramId();
+      const myUserId = currentUser ? currentUser.id : '';
+      const incoming = swapRequests.filter(r =>
+        (myTgId && Number(r.owner_tg_id) === myTgId) ||
+        (myUserId && r.owner_id === myUserId) ||
+        (r.owner_device && r.owner_device === DEVICE_ID)
+      );
+      const outgoing = swapRequests.filter(r =>
+        !incoming.includes(r) && (
+          (myTgId && Number(r.requester_tg_id) === myTgId) ||
+          (myUserId && r.requester_id === myUserId) ||
+          (r.requester_device && r.requester_device === DEVICE_ID)
+        )
+      );
+      return { incoming, outgoing };
+    }
+
+    /* ==================== DOIMIY SERVER VA CLOUD SYNC QATLAMI ==================== */
+    const STORAGE_KEYS = {
+      USERS: 'bookswap_v3_users',
+      SESSION: 'bookswap_v3_active_user',
+      BOOKS: 'bookswap_v3_books',
+      LIKES: 'bookswap_v3_likes',
+      SHELF: 'bookswap_v3_shelf',
+      SWAPS: 'bookswap_v3_swaps',
+      CHARITY_LIST: 'bookswap_v3_charity_list',
+      CHARITY_COUNT: 'bookswap_v3_charity_count',
+      CITY: 'bookswap_v3_city'
+    };
+
+    function setServerSyncIndicator(syncing) {
+      const topStatus = document.getElementById('top-server-status');
+      const profText = document.getElementById('profile-server-text');
+      const profDot = document.getElementById('profile-server-dot');
+      const cloudActive = isCloudEnabled();
+
+      if (syncing) {
+        if (topStatus) {
+          topStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span><span>Sinxronlanmoqda...</span>`;
+        }
+        if (profText) profText.textContent = "⏳ Ma'lumotlar bulutli serverga saqlanmoqda...";
+        if (profDot) profDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
+      } else if (cloudActive) {
+        if (topStatus) {
+          topStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Cloud Sync (Bot ulangan)</span>`;
+        }
+        if (profText) profText.textContent = "🟢 Bulutli bazaga ulangan • Telegram bot bildirishnomalari faol";
+        if (profDot) profDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+      } else {
+        if (topStatus) {
+          topStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Lokal rejim (Demo)</span>`;
+        }
+        if (profText) profText.textContent = "🟡 Lokal rejim • Boshqa foydalanuvchilar bilan bog'lanish uchun FIREBASE_DB_URL kiriting";
+        if (profDot) profDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
+      }
+    }
+
+    async function cloudPut(path, data) {
+      if (!isCloudEnabled()) return false;
+      try {
+        const res = await fetch(`${getCleanDbUrl()}/${path}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        if (!res.ok) {
+          console.warn("Firebase ruxsat xatosi:", res.status);
+          showToast("⚠️ Firebase Rules yopiq! Realtime Database -> Rules ni true qiling.");
+        }
+        return res.ok;
+      } catch (err) {
+        console.warn("Cloud PUT xatoligi:", err);
+        return false;
+      }
+    }
+
+    async function cloudPatch(path, data) {
+      if (!isCloudEnabled()) return false;
+      try {
+        const res = await fetch(`${getCleanDbUrl()}/${path}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        return res.ok;
+      } catch (err) {
+        console.warn("Cloud PATCH xatoligi:", err);
+        return false;
+      }
+    }
+
+    async function cloudDelete(path) {
+      if (!isCloudEnabled()) return false;
+      try {
+        const res = await fetch(`${getCleanDbUrl()}/${path}.json`, { method: 'DELETE' });
+        return res.ok;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function syncFromCloud(silent = true) {
+      if (!isCloudEnabled()) return;
+      try {
+        const [booksRes, swapsRes] = await Promise.all([
+          fetch(`${getCleanDbUrl()}/books.json`),
+          fetch(`${getCleanDbUrl()}/swaps.json`)
+        ]);
+
+        let changed = false;
+
+        if (booksRes.ok) {
+          const booksObj = await booksRes.json();
+          const cloudBooks = booksObj
+            ? Object.entries(booksObj)
+                .filter(([, val]) => val && typeof val === 'object' && val.title)
+                .map(([key, val]) => ({
+                  ...val,
+                  id: val.id || key,
+                  liked: likedIdsSet.has(String(val.id || key))
+                }))
+                .sort((a, b) => (b.created_ts || 0) - (a.created_ts || 0))
+            : [];
+
+          const merged = [...cloudBooks];
+          DEFAULT_BOOKS.forEach(def => {
+            if (!merged.some(b => String(b.id) === String(def.id))) {
+              merged.push({ ...def, liked: likedIdsSet.has(String(def.id)) });
+            }
+          });
+
+          if (JSON.stringify(merged.map(b => b.id + b.title)) !== JSON.stringify(books.map(b => b.id + b.title))) {
+            books = merged;
+            localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(books));
+            changed = true;
+          }
+        }
+
+        if (swapsRes.ok) {
+          const swapsObj = await swapsRes.json();
+          const cloudSwaps = swapsObj
+            ? Object.entries(swapsObj)
+                .filter(([, val]) => val && typeof val === 'object' && val.book_title)
+                .map(([key, val]) => ({ ...val, id: val.id || key }))
+                .sort((a, b) => (b.created_ts || 0) - (a.created_ts || 0))
+            : [];
+
+          if (JSON.stringify(cloudSwaps) !== JSON.stringify(swapRequests)) {
+            swapRequests = cloudSwaps;
+            localStorage.setItem(STORAGE_KEYS.SWAPS, JSON.stringify(swapRequests));
+            changed = true;
+          }
+        }
+
+        if (changed) {
+          applyAllFilters();
+          renderSwapsAndShelf();
+          updateBadges();
+          updateProfileUI();
+        }
+      } catch (err) {
+        if (!silent) console.warn("Cloud sinxronizatsiya xatosi:", err);
+      }
+    }
+
+    function saveAllStateToServer() {
+      setServerSyncIndicator(true);
+      try {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersDB));
+        localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
+        localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(books));
+        localStorage.setItem(STORAGE_KEYS.LIKES, JSON.stringify([...likedIdsSet]));
+        localStorage.setItem(STORAGE_KEYS.SHELF, JSON.stringify(myShelf));
+        localStorage.setItem(STORAGE_KEYS.SWAPS, JSON.stringify(swapRequests));
+        localStorage.setItem(STORAGE_KEYS.CHARITY_LIST, JSON.stringify(charityProjects));
+        localStorage.setItem(STORAGE_KEYS.CHARITY_COUNT, String(charityCount));
+        localStorage.setItem(STORAGE_KEYS.CITY, selectedCity);
+
+        if (currentUser && isCloudEnabled()) {
+          const safeKey = String(currentUser.tg_id || currentUser.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+          cloudPut(`users/${safeKey}`, currentUser);
+        }
+
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage) {
+          try {
+            const profilePayload = JSON.stringify({
+              user: currentUser,
+              city: selectedCity,
+              charityCount: charityCount
+            });
+            window.Telegram.WebApp.CloudStorage.setItem('bookswap_cloud_profile', profilePayload);
+          } catch (tgErr) {}
+        }
+      } catch (err) {
+        console.error("Saqlashda xatolik:", err);
+      }
+
+      setTimeout(() => setServerSyncIndicator(false), 350);
+    }
+
+    function loadAllStateFromServer() {
+      try {
+        const savedUsers = localStorage.getItem(STORAGE_KEYS.USERS);
+        const savedSession = localStorage.getItem(STORAGE_KEYS.SESSION);
+        const savedBooks = localStorage.getItem(STORAGE_KEYS.BOOKS);
+        const savedLikes = localStorage.getItem(STORAGE_KEYS.LIKES);
+        const savedShelf = localStorage.getItem(STORAGE_KEYS.SHELF);
+        const savedSwaps = localStorage.getItem(STORAGE_KEYS.SWAPS);
+        const savedCharityList = localStorage.getItem(STORAGE_KEYS.CHARITY_LIST);
+        const savedCharityCount = localStorage.getItem(STORAGE_KEYS.CHARITY_COUNT);
+        const savedCity = localStorage.getItem(STORAGE_KEYS.CITY);
+
+        usersDB = savedUsers ? JSON.parse(savedUsers) : [];
+        currentUser = savedSession ? JSON.parse(savedSession) : null;
+        likedIdsSet = savedLikes ? new Set(JSON.parse(savedLikes).map(String)) : new Set(["seed_1", "seed_3"]);
+        books = savedBooks
+          ? JSON.parse(savedBooks).map(b => ({ ...b, liked: likedIdsSet.has(String(b.id)) }))
+          : DEFAULT_BOOKS.map(b => ({ ...b, liked: likedIdsSet.has(String(b.id)) }));
+        myShelf = savedShelf ? JSON.parse(savedShelf) : [...DEFAULT_SHELF];
+        swapRequests = savedSwaps ? JSON.parse(savedSwaps) : [];
+        charityProjects = savedCharityList ? JSON.parse(savedCharityList) : [...DEFAULT_CHARITY];
+        charityCount = savedCharityCount ? parseInt(savedCharityCount, 10) : 1;
+        selectedCity = savedCity || 'Urganch';
+
+        if (currentUser && currentUser.email) {
+          const freshUser = usersDB.find(u => u.email.toLowerCase() === currentUser.email.toLowerCase());
+          if (freshUser) currentUser = freshUser;
+        }
+      } catch (err) {
+        books = [...DEFAULT_BOOKS];
+        myShelf = [...DEFAULT_SHELF];
+        swapRequests = [];
+        charityProjects = [...DEFAULT_CHARITY];
+      }
+    }
+
+    // Sahifa yuklanganda ishga tushirish
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadAllStateFromServer();
+      initTelegramWebApp();
+      initPWA();
+      setServerSyncIndicator(false);
+
+      document.getElementById('selected-city').textContent = selectedCity;
+      document.getElementById('user-charity-total').textContent = `${charityCount} ta kitob`;
+
+      renderCategories();
+      renderHeroSlide();
+      startCarouselAutoplay();
+      applyAllFilters();
+      renderCharity();
+      renderSwapsAndShelf();
+      updateBadges();
+      updateProfileUI();
+
+      if (isCloudEnabled()) {
+        await syncFromCloud(false);
+        cloudPollInterval = setInterval(() => syncFromCloud(true), 4000);
+      }
+
+      handleDeepLinkBook();
+    });
+
+    function handleDeepLinkBook() {
+      const params = new URLSearchParams(window.location.search);
+      let bookParam = params.get('book');
+      if (!bookParam && window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) {
+        const sp = window.Telegram.WebApp.initDataUnsafe.start_param || '';
+        if (sp.startsWith('book_')) bookParam = sp.replace('book_', '');
+      }
+      if (bookParam) {
+        const target = books.find(b => String(b.id) === String(bookParam));
+        if (target) openDetailModal(target.id);
+      }
+    }
+
+    /* ==================== TELEGRAM MINI APP INTEGRATSIYASI ==================== */
+    function initTelegramWebApp() {
+      if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+          const u = tg.initDataUnsafe.user;
+          const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
+          const username = u.username ? `@${u.username}` : '';
+          detectedTgUser = { id: u.id, fullName, username };
+
+          if (currentUser && !currentUser.tg_id) {
+            currentUser.tg_id = u.id;
+            if (username && !currentUser.telegram) currentUser.telegram = username;
+            saveAllStateToServer();
+          }
+
+          const banner = document.getElementById('tg-autofill-banner');
+          const info = document.getElementById('tg-detected-info');
+          if (banner && info && (fullName || username)) {
+            banner.classList.remove('hidden');
+            info.textContent = `${fullName} ${username ? '(' + username + ')' : ''} • ID: ${u.id}`;
+            const regName = document.getElementById('reg-fullname');
+            const regTg = document.getElementById('reg-telegram');
+            if (regName && !regName.value) regName.value = fullName;
+            if (regTg && !regTg.value && username) regTg.value = username;
+          }
+        }
+      }
+    }
+
+    function applyTelegramAutofill() {
+      if (!detectedTgUser) return;
+      document.getElementById('reg-fullname').value = detectedTgUser.fullName;
+      if (detectedTgUser.username) {
+        document.getElementById('reg-telegram').value = detectedTgUser.username;
+      }
+      showToast("Telegram ma'lumotlari to'ldirildi!");
+    }
+
+    /* ==================== PWA O'RNATISH LOGIKASI ==================== */
+    function initPWA() {
+      try {
+        const manifestObj = {
+          name: "BookSwap — Kitob almashish marketpleysi",
+          short_name: "BookSwap",
+          start_url: APP_PUBLIC_URL,
+          display: "standalone",
+          background_color: "#FFFFFF",
+          theme_color: "#7000FF",
+          icons: [
+            {
+              src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='44' fill='%237000FF'/><text x='96' y='130' font-size='104' font-family='Arial,sans-serif' font-weight='bold' fill='white' text-anchor='middle'>B</text></svg>",
+              sizes: "192x192",
+              type: "image/svg+xml"
+            }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(blob);
+        const linkEl = document.getElementById('pwa-manifest');
+        if (linkEl) linkEl.setAttribute('href', manifestURL);
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+    }
+
+    function openInstallModal() {
+      const tgNotice = document.getElementById('tg-install-notice');
+      const isTg = Boolean(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+      if (tgNotice) {
+        if (isTg) tgNotice.classList.remove('hidden');
+        else tgNotice.classList.add('hidden');
+      }
+      const modal = document.getElementById('install-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInstallModal() {
+      const modal = document.getElementById('install-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function triggerInstallPrompt() {
+      if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.addToHomeScreen === 'function') {
+        try {
+          window.Telegram.WebApp.addToHomeScreen();
+          showToast("Asosiy ekranga qo'shish oynasi ochildi!");
+          closeInstallModal();
+          return;
+        } catch (err) {}
+      }
+
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          showToast("BookSwap ilovasi o'rnatilmoqda!");
+        }
+        deferredInstallPrompt = null;
+        closeInstallModal();
+      } else {
+        showToast("Pastdagi ko'rsatma orqali «Bosh ekranga qo'shish»ni bosing!");
+      }
+    }
+
+    function openInExternalBrowser() {
+      const url = window.location.href;
+      if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === 'function') {
+        window.Telegram.WebApp.openLink(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
+    function copyAppLink() {
+      const tempInput = document.createElement('input');
+      tempInput.value = window.location.href;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast("Havola nusxalandi! Endi Chrome yoki Safari'ga qo'yib oching.");
+      } catch (e) {
+        showToast("Havola: " + window.location.href);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    /* ==================== NAVIGATSIYA VA VIEW BOSHQARUVI ==================== */
+    function switchView(viewName) {
+      const views = ['home', 'favorites', 'charity', 'swaps', 'profile'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) {
+          if (v === viewName) {
+            el.classList.remove('hidden');
+            el.classList.add('block');
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('block');
+          }
+        }
+      });
+
+      const mobTabs = ['home', 'charity', 'swaps', 'favorites', 'profile'];
+      mobTabs.forEach(t => {
+        const btn = document.getElementById(`mob-${t}`);
+        if (!btn) return;
+        if (t === viewName) {
+          btn.classList.remove('text-uzum-gray', 'font-medium');
+          btn.classList.add('text-uzum-purple', 'font-semibold');
+        } else {
+          btn.classList.remove('text-uzum-purple', 'font-semibold');
+          btn.classList.add('text-uzum-gray', 'font-medium');
+        }
+      });
+
+      if (viewName === 'favorites') renderFavorites();
+      if (viewName === 'swaps') renderSwapsAndShelf();
+      if (viewName === 'charity') renderCharity();
+      if (viewName === 'profile') updateProfileUI();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ==================== PROFIL OCHISH, KIRISH VA TAHRIRLASH ==================== */
+    function openProfileSection() {
+      switchView('profile');
+    }
+
+    function setAuthMode(mode) {
+      const regForm = document.getElementById('profile-register-form');
+      const loginForm = document.getElementById('profile-login-form');
+      const regTab = document.getElementById('tab-register-btn');
+      const loginTab = document.getElementById('tab-login-btn');
+      const title = document.getElementById('auth-form-title');
+      const subtitle = document.getElementById('auth-form-subtitle');
+
+      if (mode === 'register') {
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        regTab.className = "px-3 py-1.5 rounded-lg bg-white text-uzum-purple shadow-sm transition-all";
+        loginTab.className = "px-3 py-1.5 rounded-lg text-uzum-gray hover:text-uzum-dark transition-all";
+        title.textContent = "Profil ochish";
+        subtitle.textContent = "Ma'lumotlaringiz serverda saqlanadi va qayta kirganda o'chib ketmaydi";
+      } else {
+        regForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        loginTab.className = "px-3 py-1.5 rounded-lg bg-white text-uzum-purple shadow-sm transition-all";
+        regTab.className = "px-3 py-1.5 rounded-lg text-uzum-gray hover:text-uzum-dark transition-all";
+        title.textContent = "Hisobga kirish";
+        subtitle.textContent = "Avval ochilgan profilingiz email va parolini kiriting";
+      }
+    }
+
+    function handleRegisterProfile(event) {
+      event.preventDefault();
+      const fullName = document.getElementById('reg-fullname').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      let telegram = document.getElementById('reg-telegram').value.trim();
+      if (telegram && !telegram.startsWith('@')) telegram = '@' + telegram;
+      const city = document.getElementById('reg-city').value;
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+      const bio = document.getElementById('reg-bio').value.trim() || "Kitobxon va BookSwap a'zosi";
+
+      if (usersDB.some(u => u.email.toLowerCase() === email)) {
+        showToast("Bu email bilan profil allaqachon ochilgan! «Kirish» tugmasidan foydalaning.");
+        setAuthMode('login');
+        document.getElementById('login-email').value = email;
+        return;
+      }
+
+      const newUser = {
+        id: 'usr_' + Date.now(),
+        tg_id: getActiveTelegramId(),
+        fullName,
+        phone,
+        telegram,
+        city,
+        email,
+        password,
+        bio,
+        createdAt: new Date().toISOString()
+      };
+
+      usersDB.push(newUser);
+      currentUser = newUser;
+      selectedCity = city;
+      document.getElementById('selected-city').textContent = selectedCity;
+
+      saveAllStateToServer();
+      updateProfileUI();
+      showToast(`Tabriklaymiz, ${fullName}! Profilingiz serverda saqlandi.`);
+    }
+
+    function handleLoginProfile(event) {
+      event.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+
+      const foundUser = usersDB.find(u => u.email.toLowerCase() === email && u.password === password);
+      if (!foundUser) {
+        showToast("Email yoki parol noto'g'ri! Tekshirib qayta urinib ko'ring.");
+        return;
+      }
+
+      if (!foundUser.tg_id && getActiveTelegramId()) {
+        foundUser.tg_id = getActiveTelegramId();
+      }
+
+      currentUser = foundUser;
+      selectedCity = foundUser.city || selectedCity;
+      document.getElementById('selected-city').textContent = selectedCity;
+
+      saveAllStateToServer();
+      updateProfileUI();
+      showToast(`Xush kelibsiz, ${foundUser.fullName}!`);
+    }
+
+    function handleUpdateProfile(event) {
+      event.preventDefault();
+      if (!currentUser) return;
+
+      const fullName = document.getElementById('edit-fullname').value.trim();
+      const phone = document.getElementById('edit-phone').value.trim();
+      let telegram = document.getElementById('edit-telegram').value.trim();
+      if (telegram && !telegram.startsWith('@')) telegram = '@' + telegram;
+      const city = document.getElementById('edit-city').value;
+      const bio = document.getElementById('edit-bio').value.trim();
+
+      currentUser.fullName = fullName;
+      currentUser.phone = phone;
+      currentUser.telegram = telegram;
+      currentUser.city = city;
+      currentUser.bio = bio;
+      if (!currentUser.tg_id && getActiveTelegramId()) {
+        currentUser.tg_id = getActiveTelegramId();
+      }
+
+      const idx = usersDB.findIndex(u => u.id === currentUser.id);
+      if (idx !== -1) usersDB[idx] = { ...currentUser };
+
+      selectedCity = city;
+      document.getElementById('selected-city').textContent = selectedCity;
+
+      saveAllStateToServer();
+      updateProfileUI();
+      showToast("Profil ma'lumotlari serverda yangilandi!");
+    }
+
+    function handleLogoutProfile() {
+      currentUser = null;
+      saveAllStateToServer();
+      updateProfileUI();
+      showToast("Hisobdan chiqdingiz. Istalgan vaqtda qayta kirishingiz mumkin.");
+    }
+
+    function getUserInitials(name) {
+      if (!name) return "BS";
+      const parts = name.trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return name.slice(0, 2).toUpperCase();
+    }
+
+    function updateProfileUI() {
+      const authWrap = document.getElementById('profile-auth-wrapper');
+      const dashWrap = document.getElementById('profile-dashboard-wrapper');
+      const headerLabel = document.getElementById('header-profile-label');
+      const headerAvatar = document.getElementById('header-profile-avatar');
+      const mobLabel = document.getElementById('mob-header-profile-label');
+      const mobAvatar = document.getElementById('mob-header-avatar');
+
+      if (!currentUser) {
+        if (authWrap) authWrap.classList.remove('hidden');
+        if (dashWrap) dashWrap.classList.add('hidden');
+        if (headerLabel) headerLabel.textContent = "Profil ochish";
+        if (headerAvatar) headerAvatar.textContent = "👤";
+        if (mobLabel) mobLabel.textContent = "Profil ochish";
+        if (mobAvatar) mobAvatar.textContent = "👤";
+        return;
+      }
+
+      if (authWrap) authWrap.classList.add('hidden');
+      if (dashWrap) dashWrap.classList.remove('hidden');
+
+      const initials = getUserInitials(currentUser.fullName);
+      if (headerLabel) headerLabel.textContent = currentUser.fullName.split(' ')[0];
+      if (headerAvatar) headerAvatar.textContent = initials;
+      if (mobLabel) mobLabel.textContent = currentUser.fullName.split(' ')[0];
+      if (mobAvatar) mobAvatar.textContent = initials;
+
+      document.getElementById('dash-avatar').textContent = initials;
+      document.getElementById('dash-name').textContent = currentUser.fullName;
+      document.getElementById('dash-meta').textContent = `${currentUser.telegram} • ${currentUser.city}`;
+      document.getElementById('dash-phone').textContent = currentUser.phone;
+      document.getElementById('dash-email').textContent = currentUser.email;
+      document.getElementById('dash-bio').textContent = currentUser.bio || "Kitobxon va BookSwap a'zosi";
+
+      document.getElementById('edit-fullname').value = currentUser.fullName;
+      document.getElementById('edit-phone').value = currentUser.phone;
+      document.getElementById('edit-telegram').value = currentUser.telegram;
+      document.getElementById('edit-city').value = currentUser.city || 'Urganch';
+      document.getElementById('edit-bio').value = currentUser.bio || '';
+
+      const myBooks = books.filter(b =>
+        b.ownerId === currentUser.id ||
+        (currentUser.tg_id && Number(b.owner_tg_id) === Number(currentUser.tg_id)) ||
+        b.owner === currentUser.fullName
+      );
+      document.getElementById('stat-my-books').textContent = myBooks.length;
+      document.getElementById('stat-my-swaps').textContent = swapRequests.length;
+      document.getElementById('stat-my-favs').textContent = books.filter(b => b.liked).length;
+
+      const myBooksGrid = document.getElementById('profile-my-books-grid');
+      if (myBooksGrid) {
+        if (myBooks.length === 0) {
+          myBooksGrid.innerHTML = `
+            <div class="col-span-full text-center py-8 bg-uzum-surface rounded-2xl text-xs text-uzum-gray">
+              Hali kitob joylashtirmagansiz. «+ Kitob qo'shish» tugmasi orqali birinchi kitobingizni qo'shing!
+            </div>
+          `;
+        } else {
+          myBooksGrid.innerHTML = myBooks.map(item => `
+            <div class="border border-uzum-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${buildBookCover(item, 'mini')}
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-uzum-dark truncate">${item.title}</div>
+                  <div class="text-[11px] text-uzum-gray truncate">${item.author} • ${item.condition}</div>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">✓ Serverda saqlangan</span>
+                </div>
+              </div>
+              <button type="button" onclick="deleteMyBook('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold shrink-0">
+                O'chirish
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    async function deleteMyBook(bookId) {
+      const strId = String(bookId);
+      books = books.filter(b => String(b.id) !== strId);
+      myShelf = myShelf.filter(b => String(b.id) !== strId);
+      likedIdsSet.delete(strId);
+      if (isCloudEnabled()) {
+        await cloudDelete(`books/${strId}`);
+      }
+      saveAllStateToServer();
+      applyAllFilters();
+      renderSwapsAndShelf();
+      updateBadges();
+      updateProfileUI();
+      showToast("Kitob e'loni serverdan o'chirildi");
+    }
+
+    /* ==================== SHAHAR VA KATALOG MENYUSI ==================== */
+    function toggleCityDropdown() {
+      document.getElementById('city-dropdown').classList.toggle('hidden');
+    }
+
+    function selectCity(city) {
+      selectedCity = city;
+      document.getElementById('selected-city').textContent = city;
+      document.getElementById('city-dropdown').classList.add('hidden');
+      const locInput = document.getElementById('input-location');
+      if (locInput) locInput.value = `${city}, Markaz`;
+      saveAllStateToServer();
+      showToast(`Shahar tanlandi: ${city}`);
+    }
+
+    function toggleCatalogMenu() {
+      const menu = document.getElementById('catalog-dropdown');
+      const iconBars = document.getElementById('catalog-icon-bars');
+      const iconClose = document.getElementById('catalog-icon-close');
+      const isHidden = menu.classList.contains('hidden');
+
+      if (isHidden) {
+        menu.classList.remove('hidden');
+        iconBars.classList.add('hidden');
+        iconClose.classList.remove('hidden');
+      } else {
+        menu.classList.add('hidden');
+        iconBars.classList.remove('hidden');
+        iconClose.classList.add('hidden');
+      }
+    }
+
+    function selectCategoryFromCatalog(cat) {
+      currentCategory = cat;
+      renderCategories();
+      switchView('home');
+      applyAllFilters();
+      toggleCatalogMenu();
+    }
+
+    function filterByCondition(cond) {
+      document.getElementById('condition-select').value = cond;
+      switchView('home');
+      applyAllFilters();
+      toggleCatalogMenu();
+    }
+
+    /* ==================== HERO KARUSEL ==================== */
+    function renderHeroSlide() {
+      const slide = HERO_SLIDES[currentSlide];
+      const container = document.getElementById('hero-slides');
+      container.innerHTML = `
+        <div class="bg-gradient-to-r ${slide.bgClass} text-white px-5 py-7 sm:px-12 sm:py-11 flex flex-col justify-between min-h-[210px] sm:min-h-[270px]">
+          <div class="max-w-xl space-y-2.5 sm:space-y-3">
+            <span class="inline-block px-3 py-1 rounded-lg bg-uzum-yellow text-uzum-dark text-xs font-extrabold tracking-wide">
+              ${slide.badge}
+            </span>
+            <h2 class="text-xl sm:text-3xl font-extrabold leading-tight">
+              ${slide.title}
+            </h2>
+            <p class="text-xs sm:text-sm text-white/85 leading-relaxed">
+              ${slide.desc}
+            </p>
+          </div>
+          <div class="pt-4">
+            <button type="button" onclick="handleBannerAction('${slide.action}')" class="px-5 py-2.5 rounded-xl bg-white text-uzum-purple hover:bg-uzum-purpleLight font-bold text-xs sm:text-sm shadow-sm transition-colors">
+              ${slide.btnText}
+            </button>
+          </div>
+        </div>
+      `;
+
+      const dotsContainer = document.getElementById('hero-dots');
+      dotsContainer.innerHTML = HERO_SLIDES.map((_, idx) => `
+        <button type="button" onclick="goToSlide(${idx})" class="h-1.5 rounded-full transition-all ${idx === currentSlide ? 'w-6 bg-white' : 'w-1.5 bg-white/50'}" aria-label="Slayd ${idx + 1}"></button>
+      `).join('');
+    }
+
+    function handleBannerAction(action) {
+      if (action === 'charity') switchView('charity');
+      else if (action === 'listModal') openListModal();
+      else {
+        document.getElementById('books-grid').scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function nextSlide() {
+      currentSlide = (currentSlide + 1) % HERO_SLIDES.length;
+      renderHeroSlide();
+    }
+
+    function prevSlide() {
+      currentSlide = (currentSlide - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+      renderHeroSlide();
+    }
+
+    function goToSlide(idx) {
+      currentSlide = idx;
+      renderHeroSlide();
+    }
+
+    function startCarouselAutoplay() {
+      if (slideInterval) clearInterval(slideInterval);
+      slideInterval = setInterval(nextSlide, 5500);
+    }
+
+    /* ==================== KATEGORIYALAR VA QIDIRUV ==================== */
+    function renderCategories() {
+      const strip = document.getElementById('category-strip');
+      strip.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === currentCategory;
+        return `
+          <button type="button" onclick="selectCategory('${cat}')" class="shrink-0 pb-1.5 border-b-2 transition-colors whitespace-nowrap ${
+            active
+              ? 'border-uzum-purple text-uzum-purple font-bold'
+              : 'border-transparent hover:text-uzum-dark'
+          }">
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      currentCategory = cat;
+      renderCategories();
+      applyAllFilters();
+    }
+
+    function handleSearch() {
+      const query = document.getElementById('search-input').value.trim();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) {
+        if (query.length > 0) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      if (document.getElementById('view-home').classList.contains('hidden')) {
+        switchView('home');
+      }
+      applyAllFilters();
+    }
+
+    function clearSearchInput() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      applyAllFilters();
+    }
+
+    function resetFilters() {
+      currentCategory = 'Barchasi';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      document.getElementById('condition-select').value = 'Barchasi';
+      renderCategories();
+      applyAllFilters();
+    }
+
+    function applyAllFilters() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const condition = document.getElementById('condition-select').value;
+
+      const filtered = books.filter(book => {
+        const matchCat = currentCategory === 'Barchasi' || book.category === currentCategory;
+        const matchCond = condition === 'Barchasi' || book.condition === condition;
+        const matchQuery = !query ||
+          book.title.toLowerCase().includes(query) ||
+          book.author.toLowerCase().includes(query) ||
+          book.category.toLowerCase().includes(query) ||
+          book.location.toLowerCase().includes(query);
+        return matchCat && matchCond && matchQuery;
+      });
+
+      const heading = document.getElementById('section-heading');
+      heading.textContent = currentCategory === 'Barchasi'
+        ? `Almashish uchun kitoblar (${filtered.length})`
+        : `${currentCategory} (${filtered.length})`;
+
+      renderBookGrid(filtered, 'books-grid', 'empty-state');
+    }
+
+    /* ==================== KITOB KARTOCHKALARINI CHIZISH ==================== */
+    function buildBookCover(book, size = 'card') {
+      const style = COVER_STYLES[(book.coverIdx || 0) % COVER_STYLES.length];
+      if (size === 'mini') {
+        return `
+          <div class="w-12 h-16 rounded-lg bg-gradient-to-br ${style.bg} p-1.5 flex flex-col justify-between text-white shrink-0 shadow-sm relative overflow-hidden">
+            <div class="w-1 absolute inset-y-0 left-0 bg-black/25"></div>
+            <div class="text-[7px] font-bold uppercase tracking-wider opacity-80 truncate pl-1">${book.author}</div>
+            <div class="text-[8px] font-extrabold leading-tight line-clamp-2 pl-1">${book.title}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="uzum-card-img w-32 sm:w-36 h-44 sm:h-48 rounded-r-xl rounded-l-sm bg-gradient-to-br ${style.bg} p-3.5 flex flex-col justify-between text-white shadow-[0_10px_22px_rgba(31,32,38,0.22)] relative overflow-hidden select-none">
+          <div class="w-2 absolute inset-y-0 left-0 bg-black/25 border-r border-white/15"></div>
+          <div class="pl-1.5 space-y-1">
+            <div class="text-[9px] font-bold uppercase tracking-wider opacity-80 truncate">${book.author}</div>
+            <div class="text-xs sm:text-sm font-extrabold leading-snug line-clamp-3">${book.title}</div>
+          </div>
+          <div class="pl-1.5 flex items-center justify-between">
+            <span class="px-1.5 py-0.5 rounded text-[8px] font-extrabold text-uzum-dark" style="background-color: ${style.accent}">
+              BookSwap
+            </span>
+            <span class="text-[9px] opacity-80">📖</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBookGrid(list, gridId, emptyId) {
+      const grid = document.getElementById(gridId);
+      const empty = document.getElementById(emptyId);
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(book => `
+        <article class="uzum-card group bg-white rounded-2xl flex flex-col justify-between overflow-hidden transition-shadow hover:shadow-[0_8px_24px_rgba(31,32,38,0.08)] border border-transparent hover:border-uzum-border/80">
+          <!-- Rasm maydoni (#F2F4F7 Uzum Surface) -->
+          <div onclick="openDetailModal('${book.id}')" class="relative aspect-[3/4] bg-uzum-surface rounded-2xl flex items-center justify-center p-4 cursor-pointer overflow-hidden">
+            ${buildBookCover(book, 'card')}
+
+            <!-- Yurakcha tugmasi -->
+            <button type="button" onclick="event.stopPropagation(); toggleLike('${book.id}')" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center transition-transform active:scale-90" aria-label="Saralanganlarga qo'shish">
+              <svg class="w-4 h-4 ${book.liked ? 'text-uzum-purple fill-uzum-purple' : 'text-uzum-dark'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+              </svg>
+            </button>
+
+            <!-- Pastki chap aksiya yorlig'i -->
+            <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-uzum-purple text-white text-[10px] font-bold shadow-sm">
+              ${book.badgeText}
+            </span>
+          </div>
+
+          <!-- Kartochka matni -->
+          <div class="pt-2.5 pb-1 px-1 flex-1 flex flex-col justify-between space-y-2">
+            <div onclick="openDetailModal('${book.id}')" class="cursor-pointer space-y-1">
+              <!-- Sariq Uzum aksent yorlig'i -->
+              <div class="inline-block bg-uzum-yellow text-uzum-dark text-[11px] font-extrabold px-1.5 py-0.5 rounded">
+                0 so'm • Bepul almashish
+              </div>
+
+              <h3 class="text-xs sm:text-[13px] font-medium text-uzum-dark leading-snug line-clamp-2 group-hover:text-uzum-purple transition-colors">
+                ${book.title} — <span class="text-uzum-gray">${book.author}</span>
+              </h3>
+
+              <!-- Reyting va holat -->
+              <div class="flex items-center gap-1.5 text-[11px] text-uzum-muted">
+                <span class="text-amber-400">★</span>
+                <span class="font-semibold text-uzum-dark">${book.rating}</span>
+                <span>(${book.reviews} sharh)</span>
+                <span>•</span>
+                <span class="text-uzum-purple font-medium">${book.condition}</span>
+              </div>
+
+              <div class="text-[11px] text-uzum-muted truncate">
+                📍 ${book.location}
+              </div>
+            </div>
+
+            <!-- Pastki harakat tugmasi -->
+            <div class="pt-1 flex items-center gap-1.5">
+              <button type="button" onclick="openSwapModal('${book.id}')" class="w-full py-2 px-3 rounded-xl bg-uzum-purpleLight hover:bg-uzum-purple text-uzum-purple hover:text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                </svg>
+                <span>Almashish</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    /* ==================== SARALANGANLAR ==================== */
+    function toggleLike(bookId) {
+      const strId = String(bookId);
+      const book = books.find(b => String(b.id) === strId);
+      if (!book) return;
+      book.liked = !book.liked;
+
+      if (book.liked) {
+        likedIdsSet.add(strId);
+      } else {
+        likedIdsSet.delete(strId);
+      }
+
+      saveAllStateToServer();
+      updateBadges();
+      applyAllFilters();
+
+      if (!document.getElementById('view-favorites').classList.contains('hidden')) {
+        renderFavorites();
+      }
+      if (!document.getElementById('view-profile').classList.contains('hidden')) {
+        updateProfileUI();
+      }
+
+      showToast(book.liked ? `"${book.title}" saralanganlarga qo'shildi` : `"${book.title}" saralanganlardan olib tashlandi`);
+    }
+
+    function renderFavorites() {
+      const likedBooks = books.filter(b => b.liked);
+      renderBookGrid(likedBooks, 'favorites-grid', 'favorites-empty');
+    }
+
+    function updateBadges() {
+      const favCount = books.filter(b => b.liked).length;
+      const myTgId = getActiveTelegramId();
+      const myUserId = currentUser ? currentUser.id : '';
+      const activeSwaps = swapRequests.filter(r => {
+        if (!myTgId && !myUserId) return true;
+        return (myTgId && (Number(r.owner_tg_id) === myTgId || Number(r.requester_tg_id) === myTgId)) ||
+               (myUserId && (r.owner_id === myUserId || r.requester_id === myUserId));
+      });
+      const swapCount = activeSwaps.length;
+
+      const favBadge = document.getElementById('fav-count-badge');
+      const mobFavBadge = document.getElementById('mob-fav-badge');
+      const swapBadge = document.getElementById('swap-count-badge');
+      const mobSwapBadge = document.getElementById('mob-swap-badge');
+
+      if (favBadge) favBadge.textContent = favCount;
+      if (mobFavBadge) mobFavBadge.textContent = favCount;
+      if (swapBadge) swapBadge.textContent = swapCount;
+      if (mobSwapBadge) mobSwapBadge.textContent = swapCount;
+    }
+
+    /* ==================== KITOB TAFSILOTLARI MODALI ==================== */
+    function openDetailModal(bookId) {
+      const book = books.find(b => String(b.id) === String(bookId));
+      if (!book) return;
+
+      const body = document.getElementById('detail-modal-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+          <div class="aspect-[3/4] rounded-2xl bg-uzum-surface flex items-center justify-center p-4">
+            ${buildBookCover(book, 'card')}
+          </div>
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-uzum-purpleLight text-uzum-purple text-xs font-bold">${book.category}</span>
+                <span class="text-xs text-uzum-muted">★ ${book.rating} (${book.reviews} sharh)</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-uzum-dark mt-2">${book.title}</h3>
+              <p class="text-sm font-medium text-uzum-gray">${book.author}</p>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-uzum-surface space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-uzum-muted">Kitob holati:</span>
+                <span class="font-bold text-uzum-dark">${book.condition}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-uzum-muted">Egasi:</span>
+                <span class="font-bold text-uzum-dark">${book.owner} ${book.owner_username ? '(' + book.owner_username + ')' : ''}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-uzum-muted">Manzil:</span>
+                <span class="font-bold text-uzum-dark">${book.location}</span>
+              </div>
+            </div>
+
+            <div>
+              <span class="inline-block bg-uzum-yellow text-uzum-dark text-xs font-extrabold px-2 py-1 rounded-md">
+                0 so'm • Bepul almashish
+              </span>
+              <p class="text-xs text-uzum-gray mt-2">
+                <strong class="text-uzum-dark">Nimaga almashtiradi:</strong> ${book.wishlist}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-2">
+              <button type="button" onclick="closeDetailModal(); openSwapModal('${book.id}')" class="flex-1 py-3 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-sm font-bold transition-colors">
+                🔄 Almashish so'rovi yuborish
+              </button>
+              <button type="button" onclick="toggleLike('${book.id}'); openDetailModal('${book.id}')" class="p-3 rounded-xl bg-uzum-surface hover:bg-uzum-purpleLight text-uzum-purple transition-colors" aria-label="Saralangan">
+                <svg class="w-5 h-5 ${book.liked ? 'fill-uzum-purple' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* ==================== ALMASHISH MODALI (2-ODAM -> 1-ODAMGA SO'ROV) ==================== */
+    function openSwapModal(bookId) {
+      const book = books.find(b => String(b.id) === String(bookId));
+      if (!book) return;
+
+      const myTgId = getActiveTelegramId();
+      if (myTgId && Number(book.owner_tg_id) === myTgId) {
+        showToast("Bu sizning o'zingiz joylagan kitobingiz!");
+        return;
+      }
+
+      activeSwapTargetId = String(bookId);
+
+      document.getElementById('swap-target-box').innerHTML = `
+        ${buildBookCover(book, 'mini')}
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-uzum-purple">Egasi: ${book.owner} ${book.owner_username || ''}</div>
+          <div class="text-sm font-bold text-uzum-dark truncate">${book.title}</div>
+          <div class="text-xs text-uzum-gray truncate">${book.author} • ${book.condition}</div>
+        </div>
+      `;
+
+      const select = document.getElementById('offer-select');
+      if (myShelf.length === 0) {
+        select.innerHTML = `<option value="Shaxsiy kutubxonadan kitob">Shaxsiy kutubxonadan kitob</option>`;
+      } else {
+        select.innerHTML = myShelf.map(b => `
+          <option value="${b.title}">${b.title} (${b.condition})</option>
+        `).join('');
+      }
+
+      const modal = document.getElementById('swap-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSwapModal() {
+      const modal = document.getElementById('swap-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeSwapTargetId = null;
+    }
+
+    async function submitSwap(event) {
+      event.preventDefault();
+      const targetBook = books.find(b => String(b.id) === String(activeSwapTargetId));
+      const offeredTitle = document.getElementById('offer-select').value;
+      const note = document.getElementById('swap-note').value.trim();
+
+      if (targetBook) {
+        const swapId = "swp_" + Date.now();
+        const reqName = currentUser ? currentUser.fullName : (detectedTgUser ? detectedTgUser.fullName : "Kitobxon");
+        const reqUsername = currentUser ? currentUser.telegram : (detectedTgUser ? detectedTgUser.username : "");
+        const reqPhone = currentUser ? currentUser.phone : "";
+        const reqTgId = getActiveTelegramId();
+
+        const newSwap = {
+          id: swapId,
+          book_id: String(targetBook.id),
+          book_title: targetBook.title,
+          owner_id: targetBook.ownerId || '',
+          owner_tg_id: Number(targetBook.owner_tg_id || 0),
+          owner_name: targetBook.owner,
+          requester_id: currentUser ? currentUser.id : '',
+          requester_tg_id: reqTgId,
+          requester_name: reqName,
+          requester_username: reqUsername,
+          requester_phone: reqPhone,
+          offered_book: offeredTitle,
+          note: note,
+          status: 'pending',
+          owner_notified: false,
+          decision_notified: false,
+          created_ts: Date.now(),
+          time: 'Hozirgina'
+        };
+
+        swapRequests.unshift(newSwap);
+        if (isCloudEnabled()) {
+          await cloudPut(`swaps/${swapId}`, newSwap);
+        }
+
+        saveAllStateToServer();
+        updateBadges();
+        renderSwapsAndShelf();
+        updateProfileUI();
+        showToast(
+          targetBook.owner_tg_id && isCloudEnabled()
+            ? `"${targetBook.title}" egasiga Telegram bot orqali xabar yuborildi!`
+            : `"${targetBook.title}" uchun almashish so'rovi saqlandi!`
+        );
+      }
+
+      document.getElementById('swap-note').value = '';
+      closeSwapModal();
+    }
+
+    /* ==================== YANGI KITOB QO'SHISH ==================== */
+    function openListModal() {
+      const modal = document.getElementById('list-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeListModal() {
+      const modal = document.getElementById('list-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitNewBook(event) {
+      event.preventDefault();
+      const title = document.getElementById('input-title').value.trim();
+      const author = document.getElementById('input-author').value.trim();
+      const category = document.getElementById('input-category').value;
+      const condition = document.getElementById('input-condition').value;
+      const location = document.getElementById('input-location').value.trim();
+      const wishlist = document.getElementById('input-wishlist').value.trim() || "Har qanday qiziqarli kitob";
+      const coverIdx = Math.floor(Math.random() * COVER_STYLES.length);
+
+      const ownerName = currentUser ? currentUser.fullName : (detectedTgUser ? detectedTgUser.fullName : "Kitobxon");
+      const ownerId = currentUser ? currentUser.id : (detectedTgUser ? `tg_${detectedTgUser.id}` : "guest");
+      const ownerTgId = getActiveTelegramId();
+      const ownerUsername = currentUser ? currentUser.telegram : (detectedTgUser ? detectedTgUser.username : "");
+      const ownerPhone = currentUser ? currentUser.phone : "";
+      const bookId = "bk_" + Date.now();
+
+      const newBook = {
+        id: bookId,
+        title,
+        author,
+        category,
+        condition,
+        rating: "5.0",
+        reviews: 1,
+        owner: ownerName,
+        ownerId: ownerId,
+        owner_tg_id: ownerTgId,
+        owner_username: ownerUsername,
+        owner_phone: ownerPhone,
+        location,
+        wishlist,
+        badgeText: "Yangi e'lon",
+        coverIdx,
+        bot_notified: false,
+        created_ts: Date.now(),
+        liked: false
+      };
+
+      books.unshift(newBook);
+      myShelf.unshift(newBook);
+
+      if (isCloudEnabled()) {
+        const cloudCopy = { ...newBook };
+        delete cloudCopy.liked;
+        cloudPut(`books/${bookId}`, cloudCopy);
+      }
+
+      saveAllStateToServer();
+      applyAllFilters();
+      renderSwapsAndShelf();
+      updateProfileUI();
+      event.target.reset();
+      closeListModal();
+      showToast(
+        isCloudEnabled()
+          ? `"${title}" barcha foydalanuvchilar uchun joylandi va botga yuborildi!`
+          : `"${title}" saqlandi! (Boshqa odamlarda ko'rinishi uchun FIREBASE_DB_URL ulang)`
+      );
+    }
+
+    /* ==================== XAYRIYA AKSIYALARI ==================== */
+    function renderCharity() {
+      const grid = document.getElementById('charity-cards-grid');
+      if (!grid) return;
+      grid.innerHTML = charityProjects.map(proj => {
+        const pct = Math.min(100, Math.round((proj.collected / proj.target) * 100));
+        return `
+          <div class="bg-white border border-uzum-border rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-sm">
+            <div class="space-y-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-uzum-purpleLight text-uzum-purple text-[11px] font-bold">
+                ${proj.org}
+              </span>
+              <h3 class="text-base font-extrabold text-uzum-dark leading-snug">
+                ${proj.title}
+              </h3>
+              <p class="text-xs text-uzum-gray leading-relaxed">
+                ${proj.desc}
+              </p>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-uzum-purple">${proj.collected} ta yig'ildi</span>
+                  <span class="text-uzum-muted">Maqsad: ${proj.target} ta</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-uzum-surface overflow-hidden">
+                  <div class="h-full bg-uzum-purple rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <button type="button" onclick="donateBookToCharity(${proj.id})" class="w-full py-2.5 rounded-xl bg-uzum-purple hover:bg-uzum-purpleHover text-white text-xs font-bold transition-colors">
+                + Kitob xayriya qilish
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function donateBookToCharity(projectId) {
+      const proj = charityProjects.find(p => p.id === projectId);
+      if (!proj) return;
+      proj.collected += 1;
+      charityCount += 1;
+      document.getElementById('user-charity-total').textContent = `${charityCount} ta kitob`;
+      saveAllStateToServer();
+      renderCharity();
+      showToast(`Rahmat! "${proj.title}" aksiyasiga hissa qo'shdingiz.`);
+    }
+
+    /* ==================== ALMASHISHLAR (KELGAN VA YUBORILGAN SO'ROVLAR) ==================== */
+    function setSwapSubTab(tab) {
+      activeSwapSubTab = tab;
+      renderSwapsAndShelf();
+    }
+
+    function renderSwapsAndShelf() {
+      const swapsContainer = document.getElementById('swaps-container');
+      const shelfContainer = document.getElementById('my-shelf-container');
+      const myTgId = getActiveTelegramId();
+      const myUserId = currentUser ? currentUser.id : '';
+
+      if (swapsContainer) {
+        const incoming = swapRequests.filter(r =>
+          (myTgId && Number(r.owner_tg_id) === myTgId) || (myUserId && r.owner_id === myUserId)
+        );
+        const outgoing = swapRequests.filter(r =>
+          (myTgId && Number(r.requester_tg_id) === myTgId) ||
+          (myUserId && r.requester_id === myUserId) ||
+          (!myTgId && !myUserId)
+        );
+
+        const activeList = activeSwapSubTab === 'incoming' ? incoming : outgoing;
+
+        const tabsHeader = `
+          <div class="col-span-full flex items-center gap-2 bg-uzum-surface p-1.5 rounded-2xl w-fit">
+            <button type="button" onclick="setSwapSubTab('incoming')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
+              activeSwapSubTab === 'incoming' ? 'bg-white text-uzum-purple shadow-sm' : 'text-uzum-gray hover:text-uzum-dark'
+            }">
+              📥 Menga kelgan so'rovlar (${incoming.length})
+            </button>
+            <button type="button" onclick="setSwapSubTab('outgoing')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
+              activeSwapSubTab === 'outgoing' ? 'bg-white text-uzum-purple shadow-sm' : 'text-uzum-gray hover:text-uzum-dark'
+            }">
+              📤 Men yuborgan so'rovlar (${outgoing.length})
+            </button>
+          </div>
+        `;
+
+        if (activeList.length === 0) {
+          swapsContainer.innerHTML = tabsHeader + `
+            <div class="col-span-full text-center py-10 bg-uzum-surface rounded-2xl text-xs sm:text-sm text-uzum-gray">
+              ${activeSwapSubTab === 'incoming'
+                ? "Sizning kitoblaringizga hali almashish so'rovi kelmagan"
+                : "Siz hali almashish so'rovi yubormagansiz"}
+            </div>
+          `;
+        } else {
+          swapsContainer.innerHTML = tabsHeader + activeList.map(req => {
+            const isIncoming = activeSwapSubTab === 'incoming';
+            const statusText = req.status === 'accepted'
+              ? '✅ Tasdiqlandi'
+              : (req.status === 'declined' ? '❌ Rad etildi' : '⏳ Kutilmoqda');
+            const statusColor = req.status === 'accepted'
+              ? 'text-emerald-600'
+              : (req.status === 'declined' ? 'text-rose-600' : 'text-amber-600');
+
+            return `
+              <div class="bg-white border border-uzum-border rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-0.5 rounded-md ${isIncoming ? 'bg-uzum-yellow text-uzum-dark' : 'bg-uzum-purpleLight text-uzum-purple'} text-[11px] font-extrabold">
+                    ${isIncoming ? 'Kelgan taklif' : 'Yuborilgan so\'rov'}
+                  </span>
+                  <span class="text-[11px] text-uzum-muted">${req.time || ''}</span>
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold text-uzum-dark">${req.book_title || req.targetTitle}</div>
+                  <div class="text-xs text-uzum-gray mt-0.5">
+                    ${isIncoming
+                      ? `So'rovchi: <strong class="text-uzum-dark">${req.requester_name}</strong> ${req.requester_username || ''}`
+                      : `Kitob egasi: <strong class="text-uzum-dark">${req.owner_name}</strong>`}
+                    • Taklif: <strong class="text-uzum-purple">${req.offered_book || req.offeredTitle}</strong>
+                  </div>
+                  ${req.note ? `<div class="text-[11px] text-uzum-gray mt-1 bg-uzum-surface px-2.5 py-1.5 rounded-lg">💬 "${req.note}"</div>` : ''}
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-uzum-border">
+                  <span class="text-xs font-bold ${statusColor}">
+                    Holat: ${statusText}
+                  </span>
+                  ${
+                    isIncoming && req.status === 'pending'
+                      ? `<div class="flex gap-2">
+                          <button type="button" onclick="respondSwap('${req.id}', 'accepted')" class="px-3 py-1.5 rounded-lg bg-uzum-purple text-white text-xs font-bold hover:bg-uzum-purpleHover">✅ Tasdiqlash</button>
+                          <button type="button" onclick="respondSwap('${req.id}', 'declined')" class="px-3 py-1.5 rounded-lg bg-uzum-surface text-uzum-gray text-xs font-bold hover:bg-uzum-border">❌ Rad etish</button>
+                        </div>`
+                      : `<button type="button" onclick="cancelSwap('${req.id}')" class="text-xs font-semibold text-rose-600 hover:underline">O'chirish</button>`
+                  }
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (shelfContainer) {
+        shelfContainer.innerHTML = myShelf.map(item => `
+          <div class="bg-white border border-uzum-border rounded-2xl p-3.5 flex items-center gap-3">
+            ${buildBookCover(item, 'mini')}
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-uzum-dark truncate">${item.title}</div>
+              <div class="text-[11px] text-uzum-gray truncate">${item.author}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded bg-uzum-purpleLight text-uzum-purple text-[10px] font-bold">${item.condition}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function respondSwap(reqId, newStatus) {
+      const req = swapRequests.find(r => String(r.id) === String(reqId));
+      if (!req) return;
+      req.status = newStatus;
+      req.decision_notified = false;
+
+      if (isCloudEnabled()) {
+        await cloudPatch(`swaps/${req.id}`, {
+          status: newStatus,
+          decision_notified: false
+        });
+      }
+
+      saveAllStateToServer();
+      renderSwapsAndShelf();
+      showToast(
+        newStatus === 'accepted'
+          ? "✅ Tasdiqlandi! So'rov yuborgan odamga Telegram bot orqali xabar ketadi."
+          : "❌ So'rov rad etildi."
+      );
+    }
+
+    async function cancelSwap(reqId) {
+      swapRequests = swapRequests.filter(r => String(r.id) !== String(reqId));
+      if (isCloudEnabled()) {
+        await cloudDelete(`swaps/${reqId}`);
+      }
+      saveAllStateToServer();
+      updateBadges();
+      renderSwapsAndShelf();
+      updateProfileUI();
+      showToast("So'rov o'chirildi");
+    }
+
+    /* ==================== BILDIRISHNOMA (TOAST) ==================== */
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-uzum-dark text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 transition-all duration-300';
+      toast.innerHTML = `
+        <span class="w-5 h-5 rounded-full bg-uzum-purple text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+        <span>${message}</span>
+      `;
+      box.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('city-selector-wrapper');
+      const dropdown = document.getElementById('city-dropdown');
+      if (wrapper && dropdown && !wrapper.contains(e.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
